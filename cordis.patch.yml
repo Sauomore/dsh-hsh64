@@ -1,0 +1,21 @@
+# dsh-hsh64 的挂载声明。
+# 由 profile 加载后追加到组合配置。
+- insert:
+    - id: hsh64
+      name: "@dsh-external/dsh-hsh64"
+      config:
+        # 'hsh'  = 编码并建索引；'summary' = 完全保持官方行为（只不建索引）
+        mode: hsh
+        # 嵌入模型：bge-large-zh-v1.5（本地有完整权重） | bge-m3
+        embedModel: bge-large-zh-v1.5
+        # 索引根目录（相对工作区）
+        indexDir: .hsh
+        # 段内后处理（教师 top-k → 贪心翻转），显著提升召回
+        postproc: true
+        postprocPosK: 10
+        postprocIters: 10
+        # hsh_search 默认参数
+        defaultN: 3
+        defaultK: 10
+        # 每次检索随机采样的码位数（Q4-C）
+        sampleBits: 40

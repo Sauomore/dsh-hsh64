@@ -1,0 +1,6 @@
+﻿__pycache__/
+*.pyc
+.hsh/
+node_modules/
+*.npz
+*.log
