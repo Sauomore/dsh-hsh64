@@ -1,0 +1,29 @@
+v0.1.4: settings form for configuration, and tools instead of slash commands
+
+Typing /hsh-mode and /hsh-clear was the awkward part of using this plugin. Two
+changes remove that need.
+
+Configuration now has a declared schemastery schema, so the Plugins settings
+page renders a form for it: mode, embedModel, indexDir, vocabPath, codecPath,
+postproc and its parameters, defaultN/defaultK, sampleBits, debug. Each field
+carries a description that becomes the form's help text. schemastery is
+resolved at runtime because the package ships under two names across DSH
+versions (schemastery / @deepseek-ai/schemastery), the same workaround the
+Blender plugin uses. A standalone check confirmed the schema builds, applies
+defaults, and rejects an invalid mode.
+
+Two new tools take over the actions that used to require commands:
+
+  hsh_clear   delete this session's index
+  hsh_stats   list segments with word/char counts and total disk usage
+
+Together with the existing hsh_index, the model can encode, inspect and clear
+the index on its own, so slash commands are now optional rather than the only
+route. Commands stay for keyboard users.
+
+Not done: a settings card with clickable action buttons. That needs a
+browser-side bundle in the client module system's lazy-CJS factory format, and
+DSH's tsdown client preset is not published, so hand-writing one is not
+worth the risk. Tools cover the same actions.
+
+Also drops a stray _m.txt that a previous commit message file left in the tree.

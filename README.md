@@ -58,6 +58,8 @@ dsh plugin --profile desktop add ./dsh-hsh64
 | `hsh_search` | 语义检索：给 1..N 个查询变体，只回最相似的**词** | 词 + 汉明距离 + 64 位码 |
 | `hsh_locate` | 拿 `hsh_search` 返回的**确切词**做精确码扫描 | 段 id + 字符偏移列表 |
 | `hsh_extract` | **由模型自己指定截取规则**取原文 | 文本片段 + 起止偏移 |
+| `hsh_clear` | 清除本会话索引 | 是否已清除 |
+| `hsh_stats` | 查看索引现状：段、词数、字符数、磁盘占用 | 段列表 + 总字节 |
 
 三个命令：
 
@@ -65,7 +67,10 @@ dsh plugin --profile desktop add ./dsh-hsh64
 | --- | --- |
 | `/hsh-encode` | 手动触发一次压缩（走官方 `compactNow`，附带入库） |
 | `/hsh-mode` | 切换 `hsh`（摘要 + 索引）/ `summary`（仅官方摘要） |
-| `/hsh-clear` | 清除本会话的本地索引 |
+| `/hsh-clear` | 清除本会话的本地索引（也可用 `hsh_clear` 工具） |
+
+> 日常不需要敲斜杠命令：开关类设置在**设置面板**里改，动作类操作模型可直接调用
+> `hsh_index` / `hsh_clear` / `hsh_stats`。命令只是给喜欢键盘的人留的入口。
 
 ### 一次典型调用长什么样
 
@@ -141,6 +146,30 @@ HSH 索引指针   ← 追加（告诉模型怎么精确取回）
 
 ---
 
+## 设置面板
+
+插件声明了 schemastery 配置 schema，因此 DSH 的 **插件 / Plugins 设置页**会为它自动渲染表单，
+不需要敲 `/hsh-mode`：
+
+| 字段 | 作用 |
+| --- | --- |
+| `mode` | `hsh` 编码并建索引（推荐）／`summary` 只做官方摘要／`off` 不挂载压缩后端 |
+| `embedModel` | `bge-large-zh-v1.5` 或 `bge-m3` |
+| `indexDir` | 索引目录（相对工作区），默认 `.hsh` |
+| `vocabPath` | 首次拟合编码器用的词表 |
+| `codecPath` | 编码器缓存路径，留空用 `~/.dsh/hsh64/codec.npz` |
+| `postproc` | 入库时是否做段内后处理（关掉更快、召回从 0.80 掉到 0.35） |
+| `postprocPosK` / `postprocIters` | 后处理参数 |
+| `defaultN` / `defaultK` | `hsh_search` 默认重复次数与返回词数 |
+| `sampleBits` | 每次检索随机采样的码位数 |
+| `debug` | 在 DSH 日志打印 hsh64 调试信息 |
+
+> 本版 schemastery 无 volatile 支持，**改完设置需重载插件**（关闭再打开该插件）才生效。
+
+按钮式操作（面板里直接点「立即编码」「清除索引」）需要浏览器侧构建产物，
+DSH 的 tsdown 客户端预设未随 npm 发布，因此当前用**工具**替代：
+让模型调用 `hsh_index` / `hsh_clear` / `hsh_stats` 即可。
+
 ## 配置
 
 挂载时的 `cordis.patch.yml`：
@@ -191,7 +220,8 @@ torch · transformers · sentence-transformers · jieba · scikit-learn · numpy
 | Python 边车 HTTP 端到端 | ✅ `python/test_sidecar.py` |
 | 三阶段检索（词 → 偏移 → 截取） | ✅ 已实测，按句截取与预期逐字一致 |
 | DSH 宿主集成（工具注册、命令、压缩钩子） | ⚠️ 尚未在运行中的宿主验证 |
-| 设置面板（图形化切换） | ⬜ 未实现，当前用 `/hsh-mode` |
+| 设置面板（配置表单） | ✅ 已声明 Config schema，设置页自动渲染 |
+| 设置面板（自定义按钮卡片） | ⬜ 需浏览器侧构建产物 |
 
 ### 已知限制
 
