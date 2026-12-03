@@ -39,10 +39,12 @@ dsh plugin --profile desktop update dsh-hsh64@latest
 
 ```powershell
 git clone git@github.com:Sauomore/dsh-hsh64.git
-# 把目录放到 ~/.dsh/external/dsh-hsh64，并在 profile/package.json 里加：
-#   "@dsh-external/dsh-hsh64": "link:C:/Users/<你>/.dsh/external/dsh-hsh64"
-pnpm install
+# 直接当作组合包安装（官方推荐方式）：
+dsh plugin --profile desktop add ./dsh-hsh64
 ```
+
+组合包的挂载由自带的 `cordis.patch.yml` 声明，`dsh plugin` 会自动把包名追加进
+`dsh.profile.bundles`。改完代码重跑同一条 `add` 即可，不需要手动编辑 profile。
 
 ---
 

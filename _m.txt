@@ -1,0 +1,17 @@
+v0.1.2: reference the package by its own name in cordis.patch.yml
+
+The installed bundle failed to load with:
+
+    failed to import: ERR_MODULE_NOT_FOUND:
+    Cannot find package '@dsh-external/dsh-hsh64'
+
+The patch layer is what the launcher applies at startup, and it still named the
+plugin row after the old local-link scope. The official packaging guide is
+explicit that patch rows reference the package by name so Node resolution can
+find the installed code, so this row now says `dsh-hsh64` to match package.json.
+
+Also in this release:
+- CommandDefinitionId values now match the package name.
+- README install section replaced the hand-edited link recipe with the
+  documented `dsh plugin --profile <name> add ./dsh-hsh64` flow.
+- Added engines.dsh so installations reject unsupported DSH versions.

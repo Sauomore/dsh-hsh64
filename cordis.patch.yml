@@ -1,15 +1,18 @@
-# dsh-hsh64 的挂载声明。
-# 由 profile 加载后追加到组合配置。
+﻿# dsh-hsh64 作为组合包（bundle）的配置层。
+# 官方约定：patch 里的插件行按【包名】引用，Node 模块解析才能找到已安装代码。
+# 见 docs/user/develop/basic/publish.zh.md「组合包 manifest」。
 - insert:
     - id: hsh64
-      name: "@dsh-external/dsh-hsh64"
+      name: dsh-hsh64
       config:
-        # 'hsh'  = 编码并建索引；'summary' = 完全保持官方行为（只不建索引）
+        # 'hsh' = 编码并建索引；'summary' = 只做官方摘要；'off' = 不挂载压缩后端
         mode: hsh
-        # 嵌入模型：bge-large-zh-v1.5（本地有完整权重） | bge-m3
+        # 嵌入模型（需本机存在完整权重）：bge-large-zh-v1.5 | bge-m3
         embedModel: bge-large-zh-v1.5
         # 索引根目录（相对工作区）
         indexDir: .hsh
+        # 首次拟合编码器用的词表
+        vocabPath: 'F:\HSH_64_dev\data\natural_vocab_16000.txt'
         # 段内后处理（教师 top-k → 贪心翻转），显著提升召回
         postproc: true
         postprocPosK: 10
@@ -17,5 +20,7 @@
         # hsh_search 默认参数
         defaultN: 3
         defaultK: 10
-        # 每次检索随机采样的码位数（Q4-C）
+        # 每次检索随机采样的码位数
         sampleBits: 40
+        # 打开后在 DSH 日志里打印 hsh64 调试信息
+        debug: false
