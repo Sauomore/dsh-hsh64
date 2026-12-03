@@ -1,0 +1,22 @@
+v0.1.1: fix plugin activation (config and logger injection violations)
+
+The plugin failed to activate with:
+
+    Error: cannot get property "config" without inject
+
+Two Cordis contract violations:
+
+1. Reading ctx.config is not allowed for a plugin that does not declare it in
+   inject. Mount config arrives as the second argument of apply(), matching the
+   pattern used by the reference plugins, so resolveConfig now takes that value
+   instead of probing the context.
+2. ctx.logger was used the same way. Logging now goes through a local closure
+   gated on a debug config flag, so no undeclared service is touched.
+
+Also declares the optional compaction dependency explicitly:
+
+    inject = { required: ['tools', 'commands'], optional: ['compaction'] }
+
+The engine-mount branch probes it inside try/catch because a missing optional
+service is a normal state, not an error. No behaviour change when the plugin
+does activate.
