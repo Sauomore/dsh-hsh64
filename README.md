@@ -1,75 +1,204 @@
 # dsh-hsh64
 
-把 DSH 的**上下文溢出部分**编码成**本地 HSH-64 码索引**（码不进上下文），并提供三阶段检索工具，让 AI 按需把原文取回来。
+[![GitHub stars](https://img.shields.io/github/stars/Sauomore/dsh-hsh64?style=social)](https://github.com/Sauomore/dsh-hsh64)
+[![npm version](https://img.shields.io/npm/v/dsh-hsh64)](https://www.npmjs.com/package/dsh-hsh64)
+[![license](https://img.shields.io/github/license/Sauomore/dsh-hsh64)](LICENSE)
 
-> 状态：核心链路已实测（编码器 + 边车 + 检索 + 截取），**Node 侧与 DSH 的集成尚未验证**（未安装、未重启）。
-> 设置面板（Q25B）尚未实现。
+**让溢出的上下文不再只能被摘要吞掉 —— 把长会话编码成本地可检索的 64 位码索引，AI 想读哪段，按需取回。**
 
-## 为什么码不进上下文
+`dsh-hsh64` 是一个 DeepSeek Harness 插件，它接管（或在保留官方机制的同时旁挂）上下文压缩，把即将被摘要替换的历史编码为 HSH-64 词级索引，并提供三阶段检索工具，让模型在需要时精确找回原文。
 
-实测：一段 1,556 字节的中文原文 → 317 个词 → 码 2,536 字节，**体积 1.63×**。
-摘要式压缩把上下文变短；码式索引若塞进上下文反而更长。所以码只落盘，上下文里只留一句指针。
+- **码不进上下文** — 索引只留在本地磁盘。实测一段 1.5 KB 中文原文编码后是 2.5 KB，进上下文会膨胀 1.63×，所以上下文里只放一句指针。
+- **三阶段检索，每一步都便宜** — 先只回「词」（几十字节），再精确定位字符偏移，最后由模型自己定规则截取原文。避免一次把大段文本塞回上下文。
+- **入库时做召回导向后处理** — 段内教师 top-K → 贪心比特翻转，把 SQL 裸码的召回从 0.35 拉到 0.80。
+- **继承官方压缩后端** — 只覆盖 `summarize()` 一个钩子，阈值、保留比例、锁、溢出恢复全部原样继承，官方摘要与 HSH 索引可切换。
 
-## 三个阶段
+---
 
-```
-hsh_search(queries[], k, n)   语义检索，只回【词】+ 汉明距离（不含位置）
-hsh_locate(word)              用该词的确切 64 位码做精确扫描 → (段, 字符偏移)
-hsh_extract(segment, start, mode, before, after, until, useRegex)
-                              截取规则完全由 AI 指定；默认在「。」处截断
-```
+## 安装 / 更新
 
-设计要点：
-- `hsh_search` 的 N 个查询变体（AI 提供）+ 每次随机采样 `sampleBits` 个码位，结果取并集（“A+C”），用来把「至少命中一次」的概率推高。
-- `hsh_locate` 只做**精确**码匹配：AI 拿到的是检索返回的确切词，所以这就是它要的词。
-- `hsh_extract` 默认分隔符是**「。」**，不把「？」「！」当句末——这是实测踩过的坑。
+### 在 DeepSeek Harness 桌面版或网页版中安装
 
-## 编码
+在 **Add plugin** 向导的搜索框中填写 `dsh-hsh64`，然后点击 **Install**：
 
-`python/hsh_codec.py`：
-1. `jieba.posseg` 分词 + 词性 → `feat` 4 位（与 `src/pos_map.rs` 槽位一致）
-2. `bge-large-zh-v1.5` → PCA-52 → ITQ 旋转 → 符号 → `sim` 52 位
-3. `abs` 8 位只用于桶内唯一性，不参与检索
-4. **入库时做段内后处理**：段内教师 top-10 → 贪心翻转（裸码 0.35 → 后处理 0.80）
+### 使用 `dsh` CLI 安装
 
-嵌入模型 `bge-small` 权重本地缺失且网络 TLS 被封，当前默认 `bge-large-zh-v1.5`；
-放入 `F:\hsh64_models\bge-small-zh-v1.5\model.safetensors` 后改 `embedModel` 即可切换。
-
-## 边车
-
-Node 用子进程启动 `python/server.py --port 0`，从 stdout 的 `READY <port>` 拿端口。
-
-```bash
-python python/server.py --port 0            # 交互调试
-python python/test_sidecar.py               # 端到端测试
+```sh
+dsh plugin --profile desktop add dsh-hsh64
 ```
 
-编码器首次在 16k 词表上拟合约 20s，缓存到 `~/.dsh/hsh64/codec.npz`；之后读缓存秒开。
-单段编码约 15ms/词（46 词 0.7s），查询编码约 40ms/次。
+更新：
 
-## 安装（尚未执行）
+```sh
+dsh plugin --profile desktop update dsh-hsh64@latest
+```
+
+然后重启 DSH 生效。
+
+### 从源码安装（开发用）
 
 ```powershell
-Copy-Item -Recurse F:\Cabinet-BNN\plugins\dsh-hsh64 C:\Users\Admin\.dsh\external\dsh-hsh64
-# profile/package.json 的 dependencies 加：
-#   "@dsh-external/dsh-hsh64": "link:C:/Users/Admin/.dsh/external/dsh-hsh64"
-# 重启 DSH
+git clone git@github.com:Sauomore/dsh-hsh64.git
+# 把目录放到 ~/.dsh/external/dsh-hsh64，并在 profile/package.json 里加：
+#   "@dsh-external/dsh-hsh64": "link:C:/Users/<你>/.dsh/external/dsh-hsh64"
+pnpm install
 ```
 
-## 配置（cordis.patch.yml）
+---
+
+## 使用方法
+
+四个工具，一条链路。模型按阶段调用，每一步在拿到结果前都不花大钱：
+
+| 工具 | 作用 | 返回 |
+| --- | --- | --- |
+| `hsh_index` | 把一段文本编码并建索引 | 段 id、词数、字符数 |
+| `hsh_search` | 语义检索：给 1..N 个查询变体，只回最相似的**词** | 词 + 汉明距离 + 64 位码 |
+| `hsh_locate` | 拿 `hsh_search` 返回的**确切词**做精确码扫描 | 段 id + 字符偏移列表 |
+| `hsh_extract` | **由模型自己指定截取规则**取原文 | 文本片段 + 起止偏移 |
+
+三个命令：
+
+| 命令 | 作用 |
+| --- | --- |
+| `/hsh-encode` | 手动触发一次压缩（走官方 `compactNow`，附带入库） |
+| `/hsh-mode` | 切换 `hsh`（摘要 + 索引）/ `summary`（仅官方摘要） |
+| `/hsh-clear` | 清除本会话的本地索引 |
+
+### 一次典型调用长什么样
+
+用户问：*「习近平总书记提到老字号传承发展面临挑战，具体说了什么？」*
+
+```
+1. hsh_search({ queries: ["继承", "传承", "老字号"], k: 10, n: 3 })
+   → 传承 / 传承 / 老字号 / 传统 / 积淀 ...        （只有词，几十字节）
+
+2. hsh_locate({ word: "传承" })
+   → seg-a1b2c3d4	100                        （精确码命中的字符偏移）
+
+3. hsh_extract({ segment: "seg-a1b2c3d4", start: 100, mode: "after", until: "。" })
+   → 传承发展也面临挑战，怎么激发活力？这并不是简单地改头换面，
+     要保留住真正的内涵，同时提升各方面的服务。
+```
+
+### 关于截取规则
+
+`hsh_extract` 的规则完全由模型指定，插件只执行：
+
+| 参数 | 含义 |
+| --- | --- |
+| `mode` | `after`（默认）／ `before` ／ `around` |
+| `before` / `after` | 向前 / 向后包含多少字符 |
+| `until` | 遇到该字面量即停（含该字面量），默认 `。` |
+| `useRegex` | 把 `until` 当正则 |
+
+> **默认分隔符只认「。」**，不把「？」「！」当句末 —— 否则「怎么激发活力？」会提前截断，拿不到完整句子。
+
+---
+
+## 工作原理
+
+### 1. 编码
+
+一段文本进来后：
+
+```
+jieba.posseg 分词 + 词性  →  feat 4 位（词性槽位映射，与 src/pos_map.rs 一致）
+bge-large-zh-v1.5 嵌入    →  PCA-52 → ITQ 旋转 → 符号  →  sim 52 位
+桶内哈希探测              →  abs 8 位（只保证唯一性，不参与检索）
+                          ────────────────────────────────
+                          64 位码 = feat(4) + sim(52) + abs(8)
+```
+
+**入库时额外跑一次段内后处理**：用段内教师 top-10 邻居做贪心比特翻转。这是召回的关键 —— 裸码 overlap@10 约 0.35，后处理后约 0.80。317 词的段约 0.2 秒。
+
+### 2. 检索
+
+查询侧只出裸码，与索引里的后处理码做**非对称汉明距离**。
+
+`hsh_search` 的召回增强来自两处叠加：
+
+- **N 个查询变体**（由模型给出）—— 长短语常常匹配不到东西，拆成短词才有命中
+- **每次随机采样若干码位** —— 同一次查询重复 n 次，每次只看随机 40 位，结果取并集
+
+两者相乘，把「至少命中一次」的概率推高。
+
+### 3. 压缩后端
+
+`lib/compaction.js` 继承官方 `BasicCompactionEngine`，只覆盖 `summarize()`：
+
+```
+官方 LLM 摘要  ← 保留（模型仍知道"大概有什么"）
+     +
+HSH 索引指针   ← 追加（告诉模型怎么精确取回）
+     =
+一条 user 消息（官方压缩的表层约定不变）
+```
+
+因此阈值、保留比例、锁、溢出恢复、区域事务全部继承，不需要重写。
+
+---
+
+## 配置
+
+挂载时的 `cordis.patch.yml`：
 
 | 字段 | 默认 | 含义 |
-|---|---|---|
-| `mode` | `hsh` | `hsh` 编码入库；`summary` 只做官方摘要；`off` 不挂载压缩后端 |
-| `embedModel` | `bge-large-zh-v1.5` | 嵌入模型 |
+| --- | --- | --- |
+| `mode` | `hsh` | `hsh` 编码入库；`summary` 仅官方摘要；`off` 不挂载压缩后端 |
+| `embedModel` | `bge-large-zh-v1.5` | 嵌入模型（可切 `bge-m3`） |
 | `indexDir` | `.hsh` | 索引根目录（相对工作区） |
-| `postproc` | `true` | 段内后处理 |
-| `defaultN` / `defaultK` | 3 / 10 | `hsh_search` 默认 n / k |
-| `sampleBits` | 40 | 每次检索随机采样的码位数 |
+| `postproc` | `true` | 入库时是否做段内后处理 |
+| `postprocPosK` / `postprocIters` | `10` / `10` | 后处理参数 |
+| `defaultN` / `defaultK` | `3` / `10` | `hsh_search` 默认 n / k |
+| `sampleBits` | `40` | 每次检索随机采样的码位数 |
 
-## 已知未完成
+---
 
-- Node 侧与 DSH 集成未验证（未安装重启）
-- `compaction.js` 里 `extractText()` 对 `SummarizationInput` 形状是防御式推断，需实测修正
-- 设置面板（Q25B）未实现，当前切换靠 `/hsh-mode` 与配置
-- 自动压缩触发路径未实测
+## 运行依赖
+
+插件本身是纯 ESM JavaScript，但编码需要 Python 边车：
+
+```
+Python 3.11
+torch · transformers · sentence-transformers · jieba · scikit-learn · numpy
+```
+
+还需要：
+
+| 资源 | 默认路径 | 说明 |
+| --- | --- | --- |
+| 嵌入模型 | `F:\hsh64_models\bge-large-zh-v1.5` | 1024 维，需完整权重 |
+| 编码器词表 | `F:\HSH_64_dev\data\natural_vocab_16000.txt` | 首次拟合 PCA/ITQ 用 |
+| 编码器缓存 | `~/.dsh/hsh64/codec.npz` | 首次拟合约 20 秒，之后秒开 |
+
+**换机器要改 `cordis.patch.yml` 的 `vocabPath` 与 `codecPath`。**
+
+### 关于嵌入模型
+
+`bge-small-zh-v1.5` 体积更小（512 维），但发布时本地缺权重且网络不可达，因此默认用 `bge-large-zh-v1.5`。
+把 bge-small 权重放到 `F:\hsh64_models\bge-small-zh-v1.5\` 后改 `embedModel` 即可切换。
+
+---
+
+## 状态
+
+| 能力 | 状态 |
+| --- | --- |
+| 编码链路（分词 → 嵌入 → 编码 → 后处理） | ✅ 已实测 |
+| Python 边车 HTTP 端到端 | ✅ `python/test_sidecar.py` |
+| 三阶段检索（词 → 偏移 → 截取） | ✅ 已实测，按句截取与预期逐字一致 |
+| DSH 宿主集成（工具注册、命令、压缩钩子） | ⚠️ 尚未在运行中的宿主验证 |
+| 设置面板（图形化切换） | ⬜ 未实现，当前用 `/hsh-mode` |
+
+### 已知限制
+
+- `lib/compaction.js` 的 `extractText()` 对 `SummarizationInput` 的形状是防御式推断，**需要实测修正**；取不到文本时会自动退回纯官方摘要，不会破坏压缩流程。
+- 自动压缩触发路径未实测。
+- 索引随会话增长，需要手动 `/hsh-clear` 清理。
+
+---
+
+## 许可
+
+MIT © Sauomore

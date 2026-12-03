@@ -2,10 +2,20 @@
   "name": "dsh-hsh64",
   "version": "0.1.0",
   "description": "HSH-64 context index for DSH: encode overflow context into a local 64-bit word index (codes never enter the conversation) and expose hsh_search / hsh_locate / hsh_extract for on-demand retrieval.",
-  "keywords": ["dsh", "dsh-plugin", "context", "compaction", "hash", "retrieval", "semantic-search"],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "context",
+    "compaction",
+    "hash",
+    "retrieval",
+    "semantic-search"
+  ],
   "type": "module",
   "main": "./lib/index.js",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "files": [
     "lib",
     "python",
@@ -26,11 +36,21 @@
     "@deepseek-ai/dsh-compaction-basic": "*"
   },
   "peerDependenciesMeta": {
-    "@deepseek-ai/dsh-compaction-basic": { "optional": true }
+    "@deepseek-ai/dsh-compaction-basic": {
+      "optional": true
+    }
   },
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Sauomore/dsh-hsh64.git"
+  },
+  "homepage": "https://github.com/Sauomore/dsh-hsh64#readme",
+  "bugs": {
+    "url": "https://github.com/Sauomore/dsh-hsh64/issues"
+  },
+  "author": "Sauomore",
+  "publishConfig": {
+    "access": "public"
   }
 }
