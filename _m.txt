@@ -1,17 +1,17 @@
-v0.1.2: reference the package by its own name in cordis.patch.yml
+v0.1.3: use the array form of inject and probe the optional service with ctx.get
 
-The installed bundle failed to load with:
+Activation stalled with:
 
-    failed to import: ERR_MODULE_NOT_FOUND:
-    Cannot find package '@dsh-external/dsh-hsh64'
+    pending (waiting for services: required, optional)
 
-The patch layer is what the launcher applies at startup, and it still named the
-plugin row after the old local-link scope. The official packaging guide is
-explicit that patch rows reference the package by name so Node resolution can
-find the installed code, so this row now says `dsh-hsh64` to match package.json.
+Cordis read the object form as a list of service names, so it was waiting for
+services literally called "required" and "optional". The tutorial is explicit
+that inject is an array of hard dependencies, and that a feature which is
+optional at runtime must not be declared there:
 
-Also in this release:
-- CommandDefinitionId values now match the package name.
-- README install section replaced the hand-edited link recipe with the
-  documented `dsh plugin --profile <name> add ./dsh-hsh64` flow.
-- Added engines.dsh so installations reject unsupported DSH versions.
+    "如果某项功能缺失时插件仍可运行，请跳过 inject，并在使用处用 ctx.get() 探测"
+
+So inject is back to ['tools', 'commands'], and the compaction backend is now
+looked up with ctx.get('compaction') in both the mount branch and the
+/hsh-encode handler. A missing backend is a normal state that yields a clear
+message instead of a stalled activation.
