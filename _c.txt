@@ -1,0 +1,18 @@
+Prepare the official Show Your Plugins post
+
+The official repository (deepseek-ai/deepseek-harness, Issues disabled, Discussions
+open) has a category named Show Your Plugins!, which is the only official surface
+for announcing a third-party plugin. There is no official store to submit to: the
+plugin-market Discover page is an experimental bundle that shipped profiles leave
+off and whose index list defaults to empty, so npm plus `dsh plugin add` is the
+official distribution path.
+
+Posting through the API is not possible with the current credential. It is a
+fine-grained token and this account has only pull access to that organisation
+repository, so createDiscussion returns FORBIDDEN. A public repository does allow
+a reader to start a discussion through the web UI, so the post is prepared for
+pasting, with the title, the body, and the direct new-discussion URL.
+
+The body states the two closest existing plugins and the exact difference rather
+than leaving the overlap implied, lists requirements and real limitations, and
+keeps the install instructions including the profile row that settings writes need.
