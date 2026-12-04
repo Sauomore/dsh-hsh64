@@ -18,8 +18,8 @@ original sentence are gone.
 
 `dsh-hsh64` takes over compaction and, in the same pass, encodes the compacted original text into a
 local index. **The conversation gains one line of pointer text (~60 characters); the original
-stays on your disk.** When the agent needs detail, three tools walk back: search for words, locate
-the offset, extract the sentence.
+stays on your disk.** When the agent needs detail, three tools walk back **by meaning**: search candidate words, locate the offset, extract the
+sentence.
 
 > A 1.5 KB Chinese passage becomes roughly 2.5 KB of index. That is exactly why the index never
 > enters the conversation — the conversation gets a pointer, the index stays on disk.
