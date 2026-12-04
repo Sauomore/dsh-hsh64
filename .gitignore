@@ -1,4 +1,4 @@
-﻿__pycache__/
+__pycache__/
 *.pyc
 .hsh/
 node_modules/
@@ -6,3 +6,4 @@ node_modules/
 *.log
 
 .npmrc
+pnpm-lock.yaml
