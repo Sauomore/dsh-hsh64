@@ -84,7 +84,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         try:
             body = self._read()
-            if self.path == "/codec_ensure":
+            if self.path == "/models":
+                self._models()
+            elif self.path == "/codec_ensure":
                 self._codec_ensure(body)
             elif self.path == "/encode_segment":
                 self._encode_segment(body)
@@ -102,6 +104,21 @@ class Handler(BaseHTTPRequestHandler):
             self._send(500, {"ok": False, "error": str(e), "trace": traceback.format_exc()[-1200:]})
 
     # ---------------- 端点
+    def _models(self) -> None:
+        """列出本机自动发现的嵌入模型，供设置页与 hsh_models 工具使用。"""
+        try:
+            found = hsh_codec.discover_models()
+            current = None
+            try:
+                current = str(hsh_codec.resolve_model(None))
+            except Exception:
+                current = None
+            self._send(200, {"ok": True, "models": found, "current": current,
+                             "scan_note": "扫描：DSH_HSH64_MODEL_DIRS、F:\\hsh64_models、"
+                                          "~/.dsh/hsh64/models、~/.cache/huggingface/hub"})
+        except Exception as e:
+            self._send(200, {"ok": False, "error": str(e)})
+
     def _codec_ensure(self, body: dict) -> None:
         path = Path(body["path"])
         vocab = Path(body["vocab"])
@@ -112,6 +129,11 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 t0 = time.time()
                 c = hsh_codec.ensure_codec(path, vocab, model)
+                try:
+                    c = dict(c)
+                    c["model_path"] = str(hsh_codec.resolve_model(model))
+                except Exception:
+                    pass
                 STATE["codec"] = c
                 STATE["codec_path"] = path
                 STATE["model"] = model

@@ -1,25 +1,22 @@
-v0.8.1: two modes, not three
+v0.8.2: discover semantic models instead of trusting three hardcoded paths
 
-I put my own implementation seam in front of the user: a third mode named
-"summary" that meant "compact but do not index", which is exactly "plugin off"
-described in technical terms. The user said the settings were unreadable and
-asked for the obvious model:
+The semantic model setting was a three-value enum wired to hardcoded paths
+(F:\hsh64_models\..., F:\bge-m3). On any other machine it simply failed, and
+nothing on screen said which folder was actually being loaded.
 
-    on   the plugin fully takes over compaction
-    off  official compaction takes over again
-    and when switching off, if the context already passed the official
-         threshold, compact once immediately so it cannot overflow
+hsh_codec now discovers models. It scans DSH_HSH64_MODEL_DIRS, F:\hsh64_models,
+~/.dsh/hsh64/models, the HuggingFace cache (models--*/snapshots/*) and the named
+paths, accepts a directory only when it holds config.json plus real weights, and
+reports each with an approximate size. resolve_model turns a name, a path or an
+empty setting into a directory: empty picks the largest discovered model, and a
+failure now lists what was found and where instead of raising a bare path error.
 
-That is what this version does.
+The setting is now 语义模型目录 (embedModelPath, volatile). It can be typed in the
+panel, and when it is left empty the host writes the auto-selected path back into
+settings once the codec is up, so the field shows the model actually in use.
+get_embedder also falls back to CPU when CUDA is unavailable rather than crashing.
 
-mode is now 启用/关闭 (hsh/off); a stored summary value is migrated to off so
-existing profiles keep working. The engine stays mounted in both states and
-simply passes through to the official implementation when off, which is what
-makes the switch take effect instantly instead of needing a reload.
-
-/hsh-mode now runs compactIfNeeded(pressure) after persisting the new value in
-either direction, and says whether a compaction actually happened, so leaving
-the plugin on after a long session cannot strand an over-threshold context.
-
-The panel shows two cards instead of three, the row is labelled 本插件 rather than
-工作方式, and the footer states the switch behaviour.
+hsh_models lists every discovered model with size and path, and /models exposes
+the same data to the sidecar. Verified against a live sidecar: three models
+found, current = F:\hsh64_models\bge-large-zh-v1.5, and the named-missing case
+returns a message naming the alternatives.

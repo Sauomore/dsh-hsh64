@@ -11,6 +11,7 @@ HSH-64 编码核心：文本 → 词级 64 位码（feat4 + sim52 + abs8）。
 编码器可在两种嵌入模型间切换；本地只有 bge-large 与 bge-m3 的完整权重。
 """
 from __future__ import annotations
+import os
 
 import json
 import time
@@ -55,6 +56,7 @@ def pos_to_feat(flag: str) -> int:
 
 
 # ---------------------------------------------------------------- 嵌入
+# 已知模型名 → 常见路径（仅作为“名字”的快捷方式；路径不存在时会走自动发现）
 MODEL_PATHS = {
     "bge-large-zh-v1.5": r"F:\hsh64_models\bge-large-zh-v1.5",
     "bge-m3": r"F:\bge-m3",
@@ -62,27 +64,187 @@ MODEL_PATHS = {
 }
 DEFAULT_MODEL = "bge-large-zh-v1.5"
 
+# 自动扫描的候选目录：DSH_HSH64_MODEL_DIRS 里可用 ; 或 : 追加自定义目录
+WEIGHT_FILES = ("model.safetensors", "pytorch_model.bin", "model.onnx", "openvino_model.bin")
+
+
+def _scan_roots() -> list[Path]:
+    roots: list[Path] = []
+    env = os.environ.get("DSH_HSH64_MODEL_DIRS", "")
+    if env:
+        for part in env.replace(";", os.pathsep).split(os.pathsep):
+            part = part.strip()
+            if part:
+                roots.append(Path(part))
+    home = Path.home()
+    roots += [
+        Path(r"F:\hsh64_models"),
+        home / ".dsh" / "hsh64" / "models",
+        home / ".cache" / "huggingface" / "hub",
+    ]
+    roots += [Path(v) for v in MODEL_PATHS.values()]
+    seen, out = set(), []
+    for r in roots:
+        try:
+            k = str(r.resolve()).lower()
+        except Exception:
+            k = str(r).lower()
+        if k in seen or not r.exists() or not r.is_dir():
+            continue
+        seen.add(k)
+        out.append(r)
+    return out
+
+
+def _looks_like_model(d: Path) -> bool:
+    """目录是否像一个可直接加载的 sentence-transformers / HF 模型。"""
+    try:
+        if not (d / "config.json").is_file():
+            return False
+        for name in WEIGHT_FILES:
+            if (d / name).is_file():
+                return True
+        for p in d.rglob("*.safetensors"):
+            if p.is_file():
+                return True
+        return False
+    except Exception:
+        return False
+
+
+def _model_size_mb(d: Path) -> int:
+    total = 0
+    try:
+        for p in d.rglob("*"):
+            if p.is_file() and p.suffix in (".safetensors", ".bin", ".onnx"):
+                total += p.stat().st_size
+    except Exception:
+        pass
+    return int(total / (1024 * 1024))
+
+
+def discover_models() -> list[dict]:
+    """扫描本机常见位置，返回可用的嵌入模型目录列表（去重）。
+
+    每个条目：{path, name, size_mb, source}
+      source= 'named'（MODEL_PATHS 指向）| 'scan' | 'hf-cache'
+    """
+    found: dict[str, dict] = {}
+
+    def add(path: Path, source: str) -> None:
+        try:
+            real = path.resolve()
+        except Exception:
+            return
+        key = str(real).lower()
+        if key in found or not _looks_like_model(real):
+            return
+        found[key] = {
+            "path": str(real),
+            "name": real.name if source != "hf-cache" else _hf_pretty_name(real),
+            "size_mb": _model_size_mb(real),
+            "source": source,
+        }
+
+    # MODEL_PATHS 里显式登记的
+    for name, path in MODEL_PATHS.items():
+        add(Path(path), "named")
+    # 扫描根目录本身及其一级子目录
+    for root in _scan_roots():
+        add(root, "scan")
+        try:
+            for child in root.iterdir():
+                if not child.is_dir():
+                    continue
+                if child.name.startswith("models--"):
+                    # HF 缓存布局：models--<org>--<name>/snapshots/<hash>/
+                    snaps = child / "snapshots"
+                    if snaps.is_dir():
+                        for snap in snaps.iterdir():
+                            add(snap, "hf-cache")
+                else:
+                    add(child, "scan")
+        except Exception:
+            continue
+    out = list(found.values())
+    out.sort(key=lambda x: (-x["size_mb"], x["name"]))
+    return out
+
+
+def _hf_pretty_name(snapshot: Path) -> str:
+    try:
+        repo = snapshot.parent.parent.name       # models--BAAI--bge-large-zh-v1.5
+        return repo.replace("models--", "").replace("--", "/")
+    except Exception:
+        return snapshot.name
+
+
+def resolve_model(spec: str | None, allow_autodetect: bool = True) -> Path:
+    """把「模型名 / 目录路径 / 空」解析成真实目录。
+
+    · 空 → 自动发现里体积最大的那个（通常就是最准的），否则用 DEFAULT_MODEL
+    · 名字 → MODEL_PATHS 优先，其次是发现的同名条目
+    · 路径 → 必须存在且像模型
+    """
+    spec = (spec or "").strip().strip('"').strip("'")
+    candidates: list[Path] = []
+    if spec:
+        if spec in MODEL_PATHS:
+            candidates.append(Path(MODEL_PATHS[spec]))
+        candidates.append(Path(spec))
+        for m in discover_models():
+            if m["name"] == spec or Path(m["path"]).name == spec:
+                candidates.append(Path(m["path"]))
+    else:
+        if allow_autodetect:
+            found = discover_models()
+            if found:
+                candidates.append(Path(found[0]["path"]))
+        if DEFAULT_MODEL in MODEL_PATHS:
+            candidates.append(Path(MODEL_PATHS[DEFAULT_MODEL]))
+
+    for c in candidates:
+        if c.is_dir() and _looks_like_model(c):
+            return c
+    found = discover_models()
+    if found:
+        names = "；".join(f"{m['name']} → {m['path']}" for m in found[:3])
+        hint = f"。本机已发现可用模型：{names}。请把其中一个目录填到「语义模型目录」"
+    else:
+        hint = ("。没有在常见目录（F:\\hsh64_models、~/.dsh/hsh64/models、"
+                "~/.cache/huggingface/hub）发现可用模型，请把一个 sentence-transformers "
+                "模型目录填到「语义模型目录」，或用 DSH_HSH64_MODEL_DIRS 指定扫描目录")
+    raise FileNotFoundError(f"找不到可用的嵌入模型（当前配置: {spec or '自动'}）{hint}")
+
+
 _embedder = None
+_embedder_path = None
 
 
-def get_embedder(name: str = DEFAULT_MODEL):
-    """进程内单例；首次调用载入模型（冷启动 1–20 秒）。"""
-    global _embedder
-    if _embedder is not None:
+def get_embedder(spec: str | None = None):
+    """进程内单例；首次调用载入模型（冷启动 1–20 秒）。spec 可为空以自动选择。"""
+    global _embedder, _embedder_path
+    if _embedder is not None and (spec is None or _embedder_path is not None):
         return _embedder
     from sentence_transformers import SentenceTransformer
-    path = MODEL_PATHS.get(name, name)
-    if not Path(path).exists():
-        raise FileNotFoundError(f"嵌入模型目录不存在: {path}")
+    path = resolve_model(spec)
+    if _embedder is not None and _embedder_path == str(path):
+        return _embedder
     t0 = time.time()
-    m = SentenceTransformer(path, device="cuda")
+    # 有 GPU 用 GPU，没有就退回 CPU（避免无 CUDA 的机器直接崩）
+    try:
+        m = SentenceTransformer(str(path), device="cuda")
+    except Exception:
+        m = SentenceTransformer(str(path), device="cpu")
     try:
         dim = m.get_embedding_dimension()
     except Exception:
         dim = m.get_sentence_embedding_dimension()
     _embedder = m
+    _embedder_path = str(path)
     _embedder._hsh_dim = dim          # type: ignore[attr-defined]
     _embedder._hsh_load_s = time.time() - t0   # type: ignore[attr-defined]
+    _embedder._hsh_path = str(path)   # type: ignore[attr-defined]
     return _embedder
 
 
@@ -136,7 +298,7 @@ def encode_bits(codec: dict, X: np.ndarray) -> np.ndarray:
     return (Z >= 0).astype(np.uint8)
 
 
-def ensure_codec(path: Path, vocab_path: Path, model: str = DEFAULT_MODEL) -> dict:
+def ensure_codec(path: Path, vocab_path: Path, model: str | None = None) -> dict:
     """首次调用时在 16k 词表上拟合并缓存；之后直接加载。"""
     if path.exists():
         return load_codec(path)
