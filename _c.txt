@@ -1,0 +1,10 @@
+v0.3.3: remove the leftover diagnostic overlay node
+
+The diagnostic code has been gone since v0.3.0, but the green box stayed on
+screen because the overlay was appended to document.body: once inserted, that
+node survives until the page reloads, so a bundle swap alone cannot remove it.
+
+apply() now removes any #hsh64-diag node it finds before registering the slots,
+so the box disappears on the next client load without a manual refresh. The
+bundle itself still contains no diagnostic code -- this is cleanup of a node an
+older version inserted.
