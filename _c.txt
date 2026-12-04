@@ -1,28 +1,19 @@
-v0.7.2: resolve remote namespaces through every path they appear on
+v0.7.3: wait for the injected namespace instead of giving up on the first frame
 
-The panel reported that all three probes succeeded yet still had no session
-service:
+The diagnostic settled it: both namespaces are fine.
 
-    remote.commands: ok | remote.settings: ok | remote.session: ok
-    remote keys: ctx, name, ownerCtx, connection, namespaces, hostFacts,
-                 streams, events, mutations
+    injected.session  { hasList: "function" }
+    injected.commands { hasExecute: "function" }
+    resolveErrors: null
 
-So injection returns something, but it is not the callable namespace: the object
-it yields has no list(). The remote face keeps its namespaces behind a
-`namespaces` map rather than as own enumerable properties, which is also why
-Object.keys showed none of them.
+Nothing failed to resolve. The panel simply rendered before the optional
+injection callbacks settled, stored the failure text, and never tried again --
+the single 900ms retry was scheduled too early and outlived its usefulness.
 
-Instead of guessing the one right path, pickNs now tries them in order and
-accepts the first whose method actually exists:
+loadSessions now returns whether it succeeded, and the effect polls every 700ms
+up to sixteen times, stopping as soon as a list arrives. The empty state reads
+"会话服务尚未就绪" and carries the candidate diagnostics, so a genuine failure is
+still distinguishable from a slow one.
 
-    injected service       NS[name]
-    ctx.remote[name]
-    ctx.get(remote)[name]
-    remote.namespaces.get(name) / .get(`remote.` + name) / namespaces[name]
-
-and records each candidate's method type in resolveErrors when all of them
-fail, which the advanced section prints.
-
-Method presence is the acceptance test rather than existence, because a truthy
-object with the wrong shape was exactly what passed the previous "ok" check while
-leaving the list empty.
+The reported list result is also validated: a response that is not
+{ok:true, value:{items}} now says so instead of silently rendering empty.
