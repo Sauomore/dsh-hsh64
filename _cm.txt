@@ -1,0 +1,20 @@
+v0.2.2: declare the slots service in the client plugin inject list
+
+The diagnostic box the previous version draws in the corner answered it in one
+restart:
+
+    hsh64: client bundle 已执行
+    apply 已调用
+    ❌ 异常: cannot get property "slots" without inject
+
+The bundle was loading and apply was running; the client plugin simply is not
+allowed to touch ctx.slots without declaring it. exports.inject is now
+[`slots`], the same shape the shipped client packages export.
+
+configForms is the opposite case: it is optional, so touching ctx.configForms
+would throw for any session where the settings machinery is not mounted.
+Both reads now go through ctx.get(`configForms`) and fall back to defaults,
+which keeps the page renderable everywhere.
+
+Note that dsh.client.inject in package.json is a different thing entirely -- it
+names module rows that must load first, not services -- so it stays empty.
