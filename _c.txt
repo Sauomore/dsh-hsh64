@@ -1,13 +1,30 @@
-v0.5.2: stop the flex container from squashing its own sections
+v0.5.3: let this plugin actually take over compaction
 
-Screenshot showed the hero card sliced through the title. The root is a column
-flex container, and flex items default to flex-shrink:1, so when the content grew
-taller than the viewport the browser compressed every section to fit instead of
-letting them overflow -- the text inside each card was then clipped by the card's
-own radius and overflow.
+/hsh-encode reported "Compacted with HSH-64 indexing" while hsh-stats reported an
+empty index. The command was honest about what it did and wrong about what that
+meant: it called whatever engine is mounted at ctx.compaction, which was the
+official compaction-basic, so the region was summarized and nothing was ever
+encoded.
 
-    .hsh64-root > * { flex: 0 0 auto }
+The plugin never mounted its own engine. The guard exists because
+dsh-compaction requires one implementation per context:
 
-Sections now keep their natural height and the existing overflow-y:auto takes
-over. This is the counterpart to the previous fix: height plus overflow alone is
-not enough in a flex column.
+    if (!hasCompaction && live(cfg.mode) !== 'off') { mount ours }
+
+so with compaction-basic present the body never ran. Nothing since v0.1.0 has
+ever replaced the engine, which is exactly the feature this plugin exists for.
+
+Three changes:
+
+  - profile cordis.patch.yml now disables the compaction-basic entry, which
+    frees ctx.compaction for this plugin's subclass of BasicCompactionEngine.
+    Verified by parsing the YAML and reading the entry back.
+  - the mounted class carries Engine.prototype.__hsh64 = true, and hsh_diag
+    reports compactionMounted / compactionIsOurs / mode, so which backend is
+    live is now observable instead of inferred.
+  - /hsh-encode distinguishes the two outcomes: when the backend is not ours it
+    says the summary was written but no index was, and names the profile change
+    needed; when it is ours it reports how many segments the session now has.
+
+Mode handling is unchanged: summary delegates to the base implementation, hsh
+encodes, off does not mount at all.
