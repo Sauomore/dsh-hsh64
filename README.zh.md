@@ -6,8 +6,11 @@
 [![NPM Downloads](https://img.shields.io/npm/d18m/dsh-hsh64?logo=npm&logoColor=red&label=downloads)](https://www.npmjs.com/package/dsh-hsh64)
 [![GitHub stars](https://img.shields.io/github/stars/Sauomore/dsh-hsh64?style=social)](https://github.com/Sauomore/dsh-hsh64)
 [![License](https://img.shields.io/npm/l/dsh-hsh64)](LICENSE)
+[![dshfind](https://dshfind.com/api/badge/Sauomore/dsh-hsh64)](https://dshfind.com/zh/plugins/Sauomore/dsh-hsh64?ref=badge)
 
 **让长对话压缩掉的内容还能找回来 —— DeepSeek Harness 的本地上下文索引插件。**
+
+**已收录** —— [dshfind](https://dshfind.com/zh/plugins/Sauomore/dsh-hsh64) 的 Memory & Context 分类。
 
 长对话聊到后面，早期内容会被压缩成一段摘要。摘要保住了大意，但细节没了：具体那句话怎么说的、
 哪个数字、哪段原话，都取不回来了。

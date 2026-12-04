@@ -6,8 +6,11 @@
 [![NPM Downloads](https://img.shields.io/npm/d18m/dsh-hsh64?logo=npm&logoColor=red&label=downloads)](https://www.npmjs.com/package/dsh-hsh64)
 [![GitHub stars](https://img.shields.io/github/stars/Sauomore/dsh-hsh64?style=social)](https://github.com/Sauomore/dsh-hsh64)
 [![License](https://img.shields.io/npm/l/dsh-hsh64)](LICENSE)
+[![dshfind](https://dshfind.com/api/badge/Sauomore/dsh-hsh64)](https://dshfind.com/en/plugins/Sauomore/dsh-hsh64?ref=badge)
 
 **Keep what compaction throws away — a local context index plugin for DeepSeek Harness.**
+
+**Listed in** — [dshfind](https://dshfind.com/en/plugins/Sauomore/dsh-hsh64) · Memory & Context.
 
 When a long conversation grows past the context budget, earlier history is compacted into a
 summary. The summary keeps the gist and loses the details: the exact wording, the numbers, the

@@ -1,0 +1,11 @@
+# Entry for hulibuld/awesome-dsh-plugin
+#
+# 提交方式：把下面内容保存为该仓库的 data/plugins/Sauomore__dsh-hsh64.yml 并提 PR。
+# 要求（见其 contributing.md）：仓库需有 dsh.bundle manifest、dsh-plugin topic、创建满 1 天。
+# 本文件只是留档，方便随时提交或更新。
+url: https://github.com/Sauomore/dsh-hsh64
+name: Sauomore/dsh-hsh64
+category: memory
+description:
+  en: 'Takes over context compaction and encodes the compacted region into a local on-disk index, so the agent can search candidate words, locate character offsets and extract the original sentences on demand; the index itself never enters the conversation.'
+  zh: 接管上下文压缩，并把被压缩的原文编码成本机索引；助手可先检索候选词、再定位字符偏移、按规则截取原句。索引本身不进入对话。

@@ -1,7 +1,7 @@
 {
   "name": "dsh-hsh64",
   "version": "0.8.2",
-  "description": "让长对话压缩掉的内容还能找回来：接管上下文压缩，把原文编码进本机索引，AI 可按词检索、定位并取回原句。索引不进对话。",
+  "description": "Local context index for DeepSeek Harness: takes over compaction and encodes the compacted text into an on-disk index the agent can search, locate and extract from. 本地上下文索引：接管压缩，把原文编码进本机索引，可按词检索取回原句。",
   "keywords": [
     "dsh",
     "dsh-plugin",
