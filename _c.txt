@@ -1,15 +1,28 @@
-v0.3.4: stop pinning configuration in the bundle patch
+v0.4.0: make the editable config fields volatile
 
-Reads worked and showed the real values, but every write came back refused.
-The dsh-settings reference states the rule: a form write that would be
-overridden by a higher-priority layer is rejected. Our values were written into
-the bundle's own cordis.patch.yml, which pins them at the bundle layer, so the
-profile-level write could never take effect and the host refused it.
+The user asked me to go back to the official docs, and the answer was there in
+docs/subsystems/settings.zh.md and docs/cookbook/adding-a-settings-card.zh.md:
 
-The patch now only inserts the row. Defaults come from the schemastery Config
-declaration, which is what the settings form edits, so writes have no layer
-above them to conflict with.
+    settings projects VOLATILE Config fields from the active profile entry
+    ordinary fields DO NOT ENTER the settings schema
+    editable fields are declared z.string().volatile() and read with .get()
 
-Note this also means the settings page is the single source of truth for the
-plugin's configuration: previously the patch duplicated the defaults, so the two
-could drift.
+Every field of this plugin was ordinary, so the form had no writable field at
+all and the host rejected each write. My previous two attempts (wrong entry id,
+then a pinned bundle patch) were both guesses at a mechanism the docs state
+outright.
+
+mode, postproc, defaultN, defaultK and sampleBits are now volatile, matching the
+cookbook pattern of `.default(...)` followed by `.volatile()`. At runtime those
+fields arrive as Volatile<T> references, so a live(ref, fallback) helper reads
+.get() and ordinary fields pass through unchanged -- verified against the
+installed schemastery 3.18.5, which returns refs for exactly the five volatile
+fields and a plain string for embedModel.
+
+/hsh-mode can no longer assign cfg.mode, because a Volatile reference is not
+writable. It now persists through ctx.get('settings').update('hsh64', { mode })
+and reports that settings is unavailable when it is.
+
+The panel drops the model and path rows: those fields are ordinary now and no
+longer reach the browser at all, so showing them would have meant showing
+defaults as if they were the configured values.
