@@ -18,7 +18,7 @@ dsh-hsh64 — keep compacted history searchable by meaning (local 64-bit word in
 
 ## 正文
 
-```markdown
+````markdown
 **What it does**
 
 When a long conversation is compacted, the original text is gone — only the summary survives. `dsh-hsh64` takes over the compaction backend and, in the same pass, encodes the shadowed region into a local index. The summary gains one short pointer line; the text stays on your disk.
@@ -94,4 +94,4 @@ Details and troubleshooting: [docs](https://github.com/Sauomore/dsh-hsh64/tree/m
 - The official `compaction-basic` backend must be disabled for this plugin to own compaction; the README explains the one-line profile change.
 
 MIT · [GitHub](https://github.com/Sauomore/dsh-hsh64) · [npm](https://www.npmjs.com/package/dsh-hsh64) · [dshfind](https://dshfind.com/en/plugins/Sauomore/dsh-hsh64)
-```
+````
