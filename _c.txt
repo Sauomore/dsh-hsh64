@@ -1,22 +1,29 @@
-v0.4.5: read the settings channel from inside the host
+v0.4.6: drop the default export that swallowed Config
 
-Client-side probing has run out of useful evidence. describe() came back with
-zero namespaces, but that may be my parsing rather than the truth, and the
-client cannot see configEditor at all.
+hsh_diag pointed at the last link: the entry was present in configEditor
+(233 entries, hsh64 among them) and this module's Config really is a schemastery
+schema, but the row reported hasConfigSchema false, and settings.describe()
+listed 26 namespaces without hsh64.
 
-hsh_diag is a host-side tool that reports what only the host knows:
+The cause was one line at the end of the module:
 
-  configIsSchema / configKeys      whether this module's Config is a schemastery
-                                   schema at all
-  configEditorPresent, editorIds   whether configEditor is mounted and which ids
-                                   its entries() actually contains
-  entries[]                        for our row: hasFiber, hasRuntime,
-                                   hasConfigSchema, configHasToJSON
-  describeIsArray, describeIds     the real shape and ids of settings.describe()
+    export default { name, inject, apply }
 
-That separates the two remaining explanations for
-"No configurable plugin entry \"hsh64\"": the editor has no row with that id, or
-it has the row but cannot resolve entry.fiber.runtime.Config -- the provider
-throws the same message for both.
+cordis-plugin-loader's unwrapExports prefers the default export:
 
-The tool reads services only; it touches no index and no session state.
+    exports = exports.default ?? exports
+
+so the object handed to the registry was that literal -- name, inject, apply and
+nothing else. registry then builds runtime as { name, callback, fibers,
+Config: plugin.Config }, and plugin.Config was undefined. Every downstream
+symptom followed: no schema in the runtime, no namespace in describe(), and
+"No configurable plugin entry \"hsh64\"" on write.
+
+The default export is gone; the module uses named exports only, as the shipped
+DSH plugins do (name / inject / apply / Config). A comment records why, because
+this failure mode is silent: the plugin still loads, still registers tools, and
+only the settings channel is dead.
+
+This also explains why the earlier fixes each moved nothing: entry id, pinned
+bundle config and volatile fields were all necessary conditions, but the schema
+never reached the runtime in the first place.
