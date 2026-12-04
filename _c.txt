@@ -1,10 +1,15 @@
-v0.3.3: remove the leftover diagnostic overlay node
+v0.3.4: stop pinning configuration in the bundle patch
 
-The diagnostic code has been gone since v0.3.0, but the green box stayed on
-screen because the overlay was appended to document.body: once inserted, that
-node survives until the page reloads, so a bundle swap alone cannot remove it.
+Reads worked and showed the real values, but every write came back refused.
+The dsh-settings reference states the rule: a form write that would be
+overridden by a higher-priority layer is rejected. Our values were written into
+the bundle's own cordis.patch.yml, which pins them at the bundle layer, so the
+profile-level write could never take effect and the host refused it.
 
-apply() now removes any #hsh64-diag node it finds before registering the slots,
-so the box disappears on the next client load without a manual refresh. The
-bundle itself still contains no diagnostic code -- this is cleanup of a node an
-older version inserted.
+The patch now only inserts the row. Defaults come from the schemastery Config
+declaration, which is what the settings form edits, so writes have no layer
+above them to conflict with.
+
+Note this also means the settings page is the single source of truth for the
+plugin's configuration: previously the patch duplicated the defaults, so the two
+could drift.

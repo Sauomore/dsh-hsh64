@@ -1,26 +1,10 @@
-﻿# dsh-hsh64 作为组合包（bundle）的配置层。
+# dsh-hsh64 作为组合包（bundle）的配置层。
 # 官方约定：patch 里的插件行按【包名】引用，Node 模块解析才能找到已安装代码。
 # 见 docs/user/develop/basic/publish.zh.md「组合包 manifest」。
+#
+# 注意：这里【故意不写 config】。
+# 配置项的默认值来自插件内 schemastery 的 Config 声明；如果把 config 写死在本层，
+# 设置表单的写入会被这一层覆盖，宿主会以「被更高优先级层覆盖」为由拒绝保存。
 - insert:
     - id: hsh64
       name: dsh-hsh64
-      config:
-        # 'hsh' = 编码并建索引；'summary' = 只做官方摘要；'off' = 不挂载压缩后端
-        mode: hsh
-        # 嵌入模型（需本机存在完整权重）：bge-large-zh-v1.5 | bge-m3
-        embedModel: bge-large-zh-v1.5
-        # 索引根目录（相对工作区）
-        indexDir: .hsh
-        # 首次拟合编码器用的词表
-        vocabPath: 'F:\HSH_64_dev\data\natural_vocab_16000.txt'
-        # 段内后处理（教师 top-k → 贪心翻转），显著提升召回
-        postproc: true
-        postprocPosK: 10
-        postprocIters: 10
-        # hsh_search 默认参数
-        defaultN: 3
-        defaultK: 10
-        # 每次检索随机采样的码位数
-        sampleBits: 40
-        # 打开后在 DSH 日志里打印 hsh64 调试信息
-        debug: false
