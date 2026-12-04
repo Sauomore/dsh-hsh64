@@ -1,19 +1,19 @@
-v0.4.1: surface the host refusal instead of hiding it
+v0.4.2: inject the remote services the settings write needs
 
-ConfigForm.mutate swallows the host's answer: it awaits
-ctx.remote.settings.mutate(...), and on !ok it recovers and returns plain false.
-Every "被宿主拒绝" so far carried no reason by construction.
+The toast came back as "经表单，详情不可见", which is the fallback branch: the
+remote path was never taken because ctx.get(`remote`) resolves nothing for a
+client plugin that has not declared it. The same gating that produced
+"cannot get property slots without inject" applies to remote as well.
 
-The panel now calls ctx.remote.settings.mutate(namespace, ops, undefined)
-directly when the remote namespace is reachable, so the toast shows
-error.code and error.message, and falls back to the form only when it is not.
+Shipped client packages declare this exact pair:
 
-A diagnostics row reports what remote.settings.describe() says: whether an
-`hsh64` namespace exists at all, its writability flag, and which fields it
-carries. That distinguishes "namespace missing" from "namespace present but
-refusing the write", which is the fork I have been guessing at.
+    export const inject = ['slots', 'locale', 'connection', 'remote',
+                           'remote.settings', 'configForms', 'shortcuts', ...]
 
-The profile's own cordis.patch.yml lists editable entries as
-{ id, name, config } for plugins like ui-chat, while this plugin appears only
-through its bundle patch -- that difference is a candidate explanation, and the
-describe output will settle it.
+so the plugin now declares ['slots', 'remote', 'remote.settings']. With the
+namespace reachable, a write goes through ctx.remote.settings.mutate directly
+and its error.code / error.message reaches the toast instead of being replaced
+by the boolean that ConfigForm.mutate returns.
+
+Confirmed the service names are real by finding that inject constant in several
+installed client packages rather than assuming it.
