@@ -1,22 +1,26 @@
-v0.8.2: discover semantic models instead of trusting three hardcoded paths
+v0.8.2: independent semantic model discovery, verified end to end
 
-The semantic model setting was a three-value enum wired to hardcoded paths
-(F:\hsh64_models\..., F:\bge-m3). On any other machine it simply failed, and
-nothing on screen said which folder was actually being loaded.
+Release contents since the last published version (0.7.1):
 
-hsh_codec now discovers models. It scans DSH_HSH64_MODEL_DIRS, F:\hsh64_models,
-~/.dsh/hsh64/models, the HuggingFace cache (models--*/snapshots/*) and the named
-paths, accepts a directory only when it holds config.json plus real weights, and
-reports each with an approximate size. resolve_model turns a name, a path or an
-empty setting into a directory: empty picks the largest discovered model, and a
-failure now lists what was found and where instead of raising a bare path error.
+  two-mode switch   启用 takes over compaction and indexes; 关闭 hands compaction
+                    back to the official implementation. The engine stays
+                    mounted, so switching is immediate, and every switch runs one
+                    threshold check so leaving a long session cannot strand an
+                    over-threshold context.
+  rerank stage      optional CrossEncoder rescoring over original passages, with
+                    an explicit fallback and guidance when no model is set
+  model discovery   the semantic model is no longer three hardcoded paths; it
+                    scans common locations, accepts only directories that hold
+                    config.json plus weights, picks the largest when unset, writes
+                    the chosen path back to settings, and falls back to CPU
+                    without CUDA
+  hsh_models        new tool listing discovered models and the one in use
+  several bug fixes the client resolver was shadowed by a duplicate definition,
+                    settings writes required the profile row and the volatile
+                    fields, and the default export swallowed Config
 
-The setting is now 语义模型目录 (embedModelPath, volatile). It can be typed in the
-panel, and when it is left empty the host writes the auto-selected path back into
-settings once the codec is up, so the field shows the model actually in use.
-get_embedder also falls back to CPU when CUDA is unavailable rather than crashing.
-
-hsh_models lists every discovered model with size and path, and /models exposes
-the same data to the sidecar. Verified against a live sidecar: three models
-found, current = F:\hsh64_models\bge-large-zh-v1.5, and the named-missing case
-returns a message naming the alternatives.
+Functional check on the live host: index 100 words/178 chars, search returned
+word candidates with distances, locate returned offset 173, extract returned the
+expected sentence, stats reported three segments / 56.6 kB. Sidecar checks:
+rerank guidance for an empty path and for a nonexistent directory, plus /models
+reporting three discovered models with the current one resolved.
