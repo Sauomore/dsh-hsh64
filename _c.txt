@@ -1,19 +1,23 @@
-v0.6.1: record what summarize actually did
+v0.7.0: pick a conversation in the panel and act on it
 
-The same failure appeared in a brand-new conversation, which argues against the
-pointer being the cause: a short history is exactly where the official rule
-"summary must be smaller than the shadowed content" fails on its own, before any
-indexing is involved.
+The panel can now list conversations and run commands against the selected one,
+so compaction no longer requires switching tabs or remembering slash commands.
 
-The failure is raised in compactNow, outside summarize, so nothing in the command
-error says whether our override participated. The engine now records each attempt
-in hshLast -- timestamp, region character count, whether it encoded, the segment
-id, whether the base summary was returned untouched, the skip reason, and any
-thrown message -- and hsh_diag exposes it as lastCompaction.
+    remote.session.list({})                       -> value.items
+    remote.commands.execute(sessionId, line, [])  -> runs /hsh-encode or /hsh-stats
+                                                     in that conversation
 
-The minimum region for indexing also moved from 1200 to 3000 characters, so a
-pointer is only ever added to spans large enough for its cost to be irrelevant.
+Both namespaces are reached through ctx.get(remote) at call time rather than
+declared in inject, so a missing namespace degrades to a message instead of
+stalling the whole client plugin.
 
-This is instrumentation first: it distinguishes "our summarize skipped and the
-official size check failed" from "our summarize ran and its output broke the
-check", which is the fork I have been guessing at twice now.
+Each row shows the title, a meta line (running state, last activity, message
+count) and two buttons: 压缩并索引 and 查占用. The pressed row shows 执行中… and
+its buttons are disabled while the call is in flight; the outcome is reported in
+the toast, and the command's own output appears in that conversation's stream.
+
+The list is capped at twelve entries and reports why it is empty when the
+session service is unreachable, rather than rendering nothing.
+
+Verified with a stub that feeds two sessions: the button count rises from 7 to 11
+in the rendered tree, which confirms the rows build from the list.
