@@ -1,19 +1,16 @@
-v0.2.3: fix the export list mangled by shell escaping
+v0.3.0: clean sidebar panel, drop the diagnostic overlay
 
-The diagnostic box stopped after its first line, which meant apply never ran.
-The cause was not the plugin API but the patch that produced v0.2.2: it was
-written through a PowerShell here-string, and PowerShell treats a backtick as
-its escape character. Three fragments lost their quotes:
+The green box did its job -- it showed the bundle executing, apply running, and
+both slots being registered -- so it comes out now. What ships is the panel
+itself: a sidebar entry named 上下文中枢 (HSH-64) beside Context Insights, and a
+page showing the mechanism, the live configuration, and the six tools.
 
-    exports.inject=[`slots`]                 -> exports.inject=[slots]
-    typeof ctx.get===`function`              -> typeof ctx.get===unction
-    ctx.get(`configForms`)                   -> ctx.get(configForms)
+The page reads configuration through the client-side configForms service, so it
+shows exactly what the Plugins settings form writes. configForms is optional and
+probed with ctx.get, falling back to defaults rather than throwing, while slots
+is required and declared in exports.inject.
 
-The first makes the module throw a ReferenceError while evaluating its exports,
-so the factory never finishes and no plugin is activated. The file is now
-written whole rather than patched through a shell, and the module is exercised
-in a stub harness before shipping: load id, exported keys, inject value, both
-slot registrations, and the page component all check out.
-
-configForms is reached through a small cfgService helper so the optional
-service is probed once and cannot throw from two places.
+Verified in a stub harness before shipping: module id, export keys, inject value,
+both slot registrations, and the page component rendering a div with six
+sections including the title, the lead paragraph, the status chips and the
+configuration table. No diagnostic code remains in the bundle.

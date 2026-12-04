@@ -146,6 +146,15 @@ HSH 索引指针   ← 追加（告诉模型怎么精确取回）
 
 ---
 
+## 侧边栏面板
+
+插件注册了一个一级侧边栏面板 **「上下文中枢 (HSH-64)」**，位置与「上下文洞察」同级。
+面板里显示机制说明、当前配置（实时读取客户端 configForms 服务）与六个工具的用法。
+
+前端是一个手写的客户端 bundle（lib/client.js），遵循客户端模块系统的 lazy-CJS
+格式，exports.inject = ['slots']。configForms 是可选服务，用 ctx.get() 探测，
+拿不到时面板显示默认值。
+
 ## 设置面板
 
 插件声明了 schemastery 配置 schema，因此 DSH 的 **插件 / Plugins 设置页**会为它自动渲染表单，
