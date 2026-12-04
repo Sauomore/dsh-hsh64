@@ -1,22 +1,21 @@
-v0.4.3: read the refusal message the host actually sends
+v0.4.4: document the profile row that settings writes require
 
-The last attempt produced settings/rejected with details {ns: hsh64} and no
-text, because the rendering used JSON.stringify(error). RemoteError extends
-Error, and Error.message is non-enumerable, so serializing it silently drops the
-one field carrying the host's explanation.
+The host named the cause in its own words:
 
-The toast now reads error.code, error.message and error.details explicitly, so
-the next attempt shows the provider's own sentence. From the settings provider's
-write() there are only a handful of possibilities, and each names its cause:
+    [settings/rejected] No configurable plugin entry "hsh64"
 
-    No configurable plugin entry "hsh64"      config editor does not know the row
-    Plugin entry "hsh64" has no volatile fields   the projection came out empty
-    Config field "mode" is not volatile        path validation failed
-    Plugin entry "hsh64" is no longer configurable
-    SETTINGS_CONFLICT                          revision mismatch
+dsh-settings write() resolves the target through
+configEditor.entries().find(row => row.options.id === ns) and throws when the row
+is absent. The editor only knows rows in the profile patch document, and this
+plugin was reachable only through the bundle layer's insert -- which is why every
+plugin whose settings work (ui-chat, ui-settings, ui-theme) has an
+{ id, name, config } row in the profile's cordis.patch.yml.
 
-Also noted for the record: the provider resolves the entry through
-configEditor.entries() and reads the schema from entry.fiber.runtime.Config, so
-a row that exists only in a bundle patch may simply not be visible to the
-editor -- which would explain why every plugin whose settings work has an
-{ id, name, config } row in the profile's own cordis.patch.yml.
+The README now documents the required row and explains that its id is both the
+entry id and the settings namespace key. The row was added to this profile with
+a backup taken first, then validated by parsing the YAML and confirming the
+entry round-trips.
+
+That also settles the earlier guesses: the entry id was right, the pinned bundle
+config was not the blocker, and volatile fields were necessary but not
+sufficient. The missing piece was the profile entry itself.

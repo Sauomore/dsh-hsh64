@@ -155,6 +155,40 @@ HSH 索引指针   ← 追加（告诉模型怎么精确取回）
 格式，exports.inject = ['slots']。configForms 是可选服务，用 ctx.get() 探测，
 拿不到时面板显示默认值。
 
+## 设置写入的前提：profile 条目
+
+面板和插件页里的配置能改，前提是插件在 **profile 的 `cordis.patch.yml`** 里有一行显式条目。
+这不是本插件特有的要求，而是设置服务的实现决定的 —— `dsh-settings` 的 `write()` 里：
+
+```ts
+const entry = this.ownerContext.configEditor.entries().find(row => row.options.id === ns)
+if (entry === undefined) throw new Error(`No configurable plugin entry "${ns}"`)
+```
+
+`configEditor.entries()` 只认 profile 补丁文档里的行。插件如果只通过组合包的层
+（`dsh.bundle.patch` 里的 `insert`）挂载，设置页写入会以
+`settings/rejected: No configurable plugin entry` 失败。
+
+安装后请在 `~/.dsh/profiles/<profile>/cordis.patch.yml` 追加：
+
+```yaml
+- id: hsh64
+  name: dsh-hsh64
+  config:
+    mode: hsh
+    postproc: true
+    defaultN: 3
+    defaultK: 10
+    sampleBits: 40
+```
+
+`id` 必须与 `cordis.patch.yml` 里插件自己的行 id 一致（本插件是 `hsh64`），
+它同时也是设置表单的命名空间键。
+
+只有 **volatile** 字段会出现在表单里并可写：`mode`、`postproc`、`defaultN`、
+`defaultK`、`sampleBits`。其余字段（嵌入模型、索引目录、词表、解释器路径）是普通字段，
+改了需要重载插件，因此不进表单。
+
 ## 设置面板
 
 插件声明了 schemastery 配置 schema，因此 DSH 的 **插件 / Plugins 设置页**会为它自动渲染表单，
