@@ -1,19 +1,22 @@
-v0.4.2: inject the remote services the settings write needs
+v0.4.3: read the refusal message the host actually sends
 
-The toast came back as "经表单，详情不可见", which is the fallback branch: the
-remote path was never taken because ctx.get(`remote`) resolves nothing for a
-client plugin that has not declared it. The same gating that produced
-"cannot get property slots without inject" applies to remote as well.
+The last attempt produced settings/rejected with details {ns: hsh64} and no
+text, because the rendering used JSON.stringify(error). RemoteError extends
+Error, and Error.message is non-enumerable, so serializing it silently drops the
+one field carrying the host's explanation.
 
-Shipped client packages declare this exact pair:
+The toast now reads error.code, error.message and error.details explicitly, so
+the next attempt shows the provider's own sentence. From the settings provider's
+write() there are only a handful of possibilities, and each names its cause:
 
-    export const inject = ['slots', 'locale', 'connection', 'remote',
-                           'remote.settings', 'configForms', 'shortcuts', ...]
+    No configurable plugin entry "hsh64"      config editor does not know the row
+    Plugin entry "hsh64" has no volatile fields   the projection came out empty
+    Config field "mode" is not volatile        path validation failed
+    Plugin entry "hsh64" is no longer configurable
+    SETTINGS_CONFLICT                          revision mismatch
 
-so the plugin now declares ['slots', 'remote', 'remote.settings']. With the
-namespace reachable, a write goes through ctx.remote.settings.mutate directly
-and its error.code / error.message reaches the toast instead of being replaced
-by the boolean that ConfigForm.mutate returns.
-
-Confirmed the service names are real by finding that inject constant in several
-installed client packages rather than assuming it.
+Also noted for the record: the provider resolves the entry through
+configEditor.entries() and reads the schema from entry.fiber.runtime.Config, so
+a row that exists only in a bundle patch may simply not be visible to the
+editor -- which would explain why every plugin whose settings work has an
+{ id, name, config } row in the profile's own cordis.patch.yml.
