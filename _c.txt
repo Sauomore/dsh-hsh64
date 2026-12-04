@@ -1,15 +1,27 @@
-v0.7.7: fetch real session titles
+v0.8.0: clearer modes, an optional rerank stage, and threshold compaction on switch
 
-Rows are grouped by workspace now, but every label repeated the workspace name
-because displayTitle is only a fallback chain -- durable title, then project
-basename, then session id -- and remote.session.list returns entries whose title
-field is absent. So the fallback always fired.
+Three things the settings page never explained, plus one that was missing.
 
-Titles live in the session projection stream. After the list renders, every row
-whose label still equals its workspace basename is queried with
-remote.session.projections({ sessionId }), and values.title replaces the label
-when present. Requests run concurrently, are capped to the fourteen rendered
-rows, and a failed or malformed response simply leaves the fallback label in
-place. The advanced diagnostic reports how many titles were resolved, so a
-persistent all-workspace-name list is distinguishable from a projection that
-returns nothing.
+Modes now say what they actually do, and the panel shows all three at once:
+
+  hsh      full takeover: compact, then encode the region into the local index
+  summary  takeover without indexing: official summarization and policy, no index
+  off      no takeover; the official backend is disabled by this plugin, so
+           nothing compacts -- the panel warns that context can then overflow
+
+Reranking is new. Fingerprint retrieval orders by Hamming distance, which only
+sees word-level similarity, so an optional CrossEncoder stage scores
+query x passage pairs over the original text. No reranker ships with the plugin,
+so the model directory is a setting: when rerank is on but the path is empty the
+search falls back to fingerprint order and says why, and the panel shows an
+inline warning naming example models. The sidecar lazily loads the model, caches
+it per path, and returns actionable Chinese guidance for a missing path or a
+failed load instead of throwing.
+
+Switching modes through /hsh-mode now calls compactIfNeeded(pressure) once after
+persisting the setting, so moving from off back to summary or hsh compacts
+immediately when the threshold is already exceeded, and reports whether it did.
+
+Verified: both rerank guidance paths return ok:false with readable messages
+against a live sidecar (empty path, nonexistent directory); all four modules pass
+node --check and server.py parses.

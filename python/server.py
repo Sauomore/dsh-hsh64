@@ -11,6 +11,7 @@ POST /codec_ensure   {path, vocab, model}   → 确保编码器存在（首次�
 POST /encode_segment {text, pos_k, iters, postproc}
                                             → {words:[{w,flag,feat,simHex,codeHex,start,end}], stats}
 POST /encode_queries {queries:[str]}        → [{q, simHex, feat, simBits}]
+POST /rerank         {model, queries, passages:[[id, text]]} → {ok, order:[[id, score]], reason?}
 POST /shutdown
 
 设计要点
@@ -24,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import threading
 import time
@@ -86,6 +88,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._codec_ensure(body)
             elif self.path == "/encode_segment":
                 self._encode_segment(body)
+            elif self.path == "/rerank":
+                self._rerank(body)
             elif self.path == "/encode_queries":
                 self._encode_queries(body)
             elif self.path == "/shutdown":
@@ -130,6 +134,77 @@ class Handler(BaseHTTPRequestHandler):
         res = hsh_codec.build_segment_index(text, codec, pos_k=pos_k, iters=iters, postproc=pp)
         res["stats"]["total_s"] = round(time.time() - t0, 2)
         self._send(200, {"ok": True, **res})
+
+    # ---- 精排：CrossEncoder 打分 ----
+    _rerank_cache: dict = {}
+
+    def _rerank(self, body: dict) -> None:
+        """对候选段落做精排打分。
+
+        请求：{model: str, queries: [str], passages: [[id, text], ...], max_length?: int}
+        响应：{ok: true, order: [[id, score], ...]}
+              {ok: false, reason: "no-model" | "load-failed", message: 中文指导}
+        """
+        model_path = str(body.get("model") or "").strip()
+        queries = [str(q) for q in (body.get("queries") or []) if str(q).strip()]
+        raw_passages = body.get("passages") or []
+        passages = [(str(p[0]), str(p[1])) for p in raw_passages if len(p) >= 2 and str(p[1]).strip()]
+
+        if not model_path:
+            self._send(200, {
+                "ok": False, "reason": "no-model",
+                "message": "未配置精排模型。请把 bge-reranker 之类的 CrossEncoder 模型目录填到「精排模型目录」里"
+                           "（目录内应含 config.json 与权重文件），例如 F:\\hsh64_models\\bge-reranker-v2-m3。",
+            })
+            return
+        if not queries or not passages:
+            self._send(200, {"ok": True, "order": [[pid, 0.0] for pid, _ in passages]})
+            return
+
+        key = os.path.abspath(model_path)
+        entry = self._rerank_cache.get(key)
+        if entry is not None and entry.get("error"):
+            self._send(200, {"ok": False, "reason": "load-failed", "message": entry["error"]})
+            return
+        if entry is None:
+            if not os.path.isdir(key):
+                msg = (f"精排模型目录不存在：{key}。请检查「精排模型目录」设置，"
+                       f"或留空以仅按指纹排序。")
+                self._rerank_cache[key] = {"error": msg}
+                self._send(200, {"ok": False, "reason": "no-model", "message": msg})
+                return
+            try:
+                from sentence_transformers import CrossEncoder  # 延迟导入，未启用精排时不占内存
+
+                t0 = time.time()
+                entry = {"model": CrossEncoder(key)}
+                self._rerank_cache[key] = entry
+                log(f"rerank model loaded in {time.time() - t0:.1f}s from {key}")
+            except Exception as e:  # 权重缺失、依赖不全等
+                msg = (f"精排模型加载失败（{key}）：{e}. "
+                       f"建议确认目录内是完整 CrossEncoder 权重，或先关闭精排。")
+                self._rerank_cache[key] = {"error": msg}
+                self._send(200, {"ok": False, "reason": "load-failed", "message": msg})
+                return
+
+        try:
+            model = entry["model"]
+            pairs = [(q, text) for pid, text in passages for q in queries]
+            scores = model.predict(pairs, batch_size=16, show_progress_bar=False)
+            best: dict = {}
+            i = 0
+            for pid, _text in passages:
+                top = None
+                for _q in queries:
+                    v = float(scores[i])
+                    top = v if top is None or v > top else top
+                    i += 1
+                prev = best.get(pid)
+                best[pid] = top if prev is None or (top or 0) > prev else prev
+            order = sorted(best.items(), key=lambda kv: kv[1], reverse=True)
+            self._send(200, {"ok": True, "order": [[pid, sc] for pid, sc in order]})
+        except Exception as e:
+            self._send(200, {"ok": False, "reason": "load-failed", "message": f"精排推理失败：{e}"})
 
     def _encode_queries(self, body: dict) -> None:
         codec = self._require_codec()
