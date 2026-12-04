@@ -1,19 +1,16 @@
-v0.7.3: wait for the injected namespace instead of giving up on the first frame
+v0.7.4: trace each session-list attempt
 
-The diagnostic settled it: both namespaces are fine.
+The last diagnostic was self-contradictory: the injected namespace reports
+hasList: "function" and resolveErrors is null, which means pickNs returned a
+usable namespace, yet the panel still printed its "not ready" branch. One of
+those observations is about a different moment than the other, and guessing which
+has already cost several rounds.
 
-    injected.session  { hasList: "function" }
-    injected.commands { hasExecute: "function" }
-    resolveErrors: null
+TRACE now records, for every poll: how many attempts have run, whether the
+resolved object was null, the resolved list method type, whether NS.session is
+populated at that instant, its own list type, the resolution errors, the last
+three injection log entries, and any exception thrown while resolving.
 
-Nothing failed to resolve. The panel simply rendered before the optional
-injection callbacks settled, stored the failure text, and never tried again --
-the single 900ms retry was scheduled too early and outlived its usefulness.
-
-loadSessions now returns whether it succeeded, and the effect polls every 700ms
-up to sixteen times, stopping as soon as a list arrives. The empty state reads
-"会话服务尚未就绪" and carries the candidate diagnostics, so a genuine failure is
-still distinguishable from a slow one.
-
-The reported list result is also validated: a response that is not
-{ok:true, value:{items}} now says so instead of silently rendering empty.
+The empty state prints that record verbatim, so the next screenshot distinguishes
+"polling stopped before injection" from "resolved object lacked list" from
+"list() returned an unexpected shape" without me reasoning about it.
