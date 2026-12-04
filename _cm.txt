@@ -1,29 +1,15 @@
-v0.3.1: interactive panel
+v0.3.2: address the config form by its Host entry id
 
-The panel is no longer read-only.
+Clicking a setting reported "mode 被宿主拒绝". The write reached a form that the
+host does not serve, because configForms.get() takes the Host plugin ENTRY ID,
+not the package name -- the client-side service documents it as "Unique Host
+plugin entry id". Our row in cordis.patch.yml is `id: hsh64`, so looking up
+`dsh-hsh64` produced an unavailable placeholder and every write was refused.
 
-Editing goes through the client-side configForms service, which is the same
-store the Plugins settings form writes, so changes take effect for the next
-encode or search without a restart:
-  mode            segmented control (hsh / summary / off)
-  postproc        on/off with the recall tradeoff spelled out
-  defaultK        number input, saved on blur
-  sampleBits      number input, bounded to 8..52
-Each write reports its own state inline: saving, saved, refused by the host, or
-failed, so a rejected value is visible instead of silently ignored.
+The panel now resolves the form by trying `hsh64` first and falling back to the
+package name, choosing the candidate whose snapshot actually carries values. A
+status chip shows which entry id answered, or 未连接 when neither does, so the
+next failure is visible without a console.
 
-Actions are copy-to-clipboard buttons for /hsh-encode, /hsh-stats and
-/hsh-clear. Slash commands can only be dispatched by the composer, and the
-client has no session-scoped command handle for a third-party panel, so the
-button copies the exact line and says so. A new /hsh-stats host command backs
-the stats button.
-
-Visual pass: hero block with gradient, status chips, bordered cards with a
-consistent row rhythm, segmented controls, hover states, and a dashed step
-chain for the workflow. All styling lives in one injected stylesheet keyed on
-dsh theme variables, so it follows the active theme.
-
-The bundle is now written with flat child arrays and small helper components
-after the first attempt nested deeply enough that a stray paren shipped in the
-syntax-error version. Verified with node --check plus a stub React render that
-counts elements (62 divs, 8 buttons, 2 inputs) and reads the button labels.
+Verified with node --check and a stub render; the write path itself still needs
+a browser to exercise, which is why the chip exists.
