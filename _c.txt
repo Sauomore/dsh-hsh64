@@ -1,0 +1,28 @@
+v0.7.2: resolve remote namespaces through every path they appear on
+
+The panel reported that all three probes succeeded yet still had no session
+service:
+
+    remote.commands: ok | remote.settings: ok | remote.session: ok
+    remote keys: ctx, name, ownerCtx, connection, namespaces, hostFacts,
+                 streams, events, mutations
+
+So injection returns something, but it is not the callable namespace: the object
+it yields has no list(). The remote face keeps its namespaces behind a
+`namespaces` map rather than as own enumerable properties, which is also why
+Object.keys showed none of them.
+
+Instead of guessing the one right path, pickNs now tries them in order and
+accepts the first whose method actually exists:
+
+    injected service       NS[name]
+    ctx.remote[name]
+    ctx.get(remote)[name]
+    remote.namespaces.get(name) / .get(`remote.` + name) / namespaces[name]
+
+and records each candidate's method type in resolveErrors when all of them
+fail, which the advanced section prints.
+
+Method presence is the acceptance test rather than existence, because a truthy
+object with the wrong shape was exactly what passed the previous "ok" check while
+leaving the list empty.
