@@ -1,27 +1,19 @@
-v0.6.0: keep the index pointer from breaking manual compaction
+v0.6.1: record what summarize actually did
 
-With this plugin finally owning ctx.compaction, /hsh-encode failed with
-"manual compaction could not produce a smaller summary". Two separate defects in
-the summarize override.
+The same failure appeared in a brand-new conversation, which argues against the
+pointer being the cause: a short history is exactly where the official rule
+"summary must be smaller than the shadowed content" fails on its own, before any
+indexing is involved.
 
-1. The pointer was too long. dsh-compaction-basic validates before commit:
+The failure is raised in compactNow, outside summarize, so nothing in the command
+error says whether our override participated. The engine now records each attempt
+in hshLast -- timestamp, region character count, whether it encoded, the segment
+id, whether the base summary was returned untouched, the skip reason, and any
+thrown message -- and hsh_diag exposes it as lastCompaction.
 
-       if (framedSummaryTokenCount >= prepared.shadowedRouteTokenCount) throw
+The minimum region for indexing also moved from 1200 to 3000 characters, so a
+pointer is only ever added to spans large enough for its cost to be irrelevant.
 
-   and the pointer appended to the official summary was about 600 characters of
-   English instructions -- roughly 300 tokens. After a couple of compactions the
-   shadowable range shrinks, so that text was enough to push the framed summary
-   past the shadowed content and fail the whole compaction.
-
-   The pointer is now a single Chinese line naming the segment id and the three
-   tools, and regions under 1200 characters skip indexing entirely: a small
-   region has little to retrieve and the pointer cost dominates.
-
-2. mode was read as a value. Since v0.4.0 mode is volatile, so cfg.mode is a
-   Volatile<T> reference and `cfg.mode === 'summary'` could never be true -- the
-   summary mode would still have encoded. summarize now unwraps through the same
-   live() helper the rest of the plugin uses, for mode, postproc, postprocPosK
-   and postprocIters alike.
-
-Both defects were introduced by fixes that were correct where they landed and
-never re-checked at this call site.
+This is instrumentation first: it distinguishes "our summarize skipped and the
+official size check failed" from "our summarize ran and its output broke the
+check", which is the fork I have been guessing at twice now.
