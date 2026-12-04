@@ -1,16 +1,15 @@
-v0.7.6: read sessions from the client controller and group them by workspace
+v0.7.7: fetch real session titles
 
-The list worked but every row said 未命名对话, because remote.session.list returns
-SessionListEntry where title is optional and absent until the host projects one.
-The client already holds the richer form: sessionController keeps SessionSummary
-values whose displayTitle is the final human-facing label (durable title, then
-project basename, then session id) and whose cwd identifies the workspace.
+Rows are grouped by workspace now, but every label repeated the workspace name
+because displayTitle is only a fallback chain -- durable title, then project
+basename, then session id -- and remote.session.list returns entries whose title
+field is absent. So the fallback always fired.
 
-The panel now reads that snapshot first and only falls back to the remote list.
-Every row is grouped under its workspace, shown as the folder name with the full
-path beneath, matching how the left sidebar organises the same data. Blank
-sessions and subagent-originated sessions are filtered out, sort is newest first,
-and the list is capped at fourteen.
-
-Group headers use the same row rhythm as the rest of the card, with a slightly
-tinted background so the workspace boundary reads at a glance.
+Titles live in the session projection stream. After the list renders, every row
+whose label still equals its workspace basename is queried with
+remote.session.projections({ sessionId }), and values.title replaces the label
+when present. Requests run concurrently, are capped to the fourteen rendered
+rows, and a failed or malformed response simply leaves the fallback label in
+place. The advanced diagnostic reports how many titles were resolved, so a
+persistent all-workspace-name list is distinguishable from a projection that
+returns nothing.
