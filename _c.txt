@@ -1,18 +1,13 @@
-v0.5.1: make the panel scroll
+v0.5.2: stop the flex container from squashing its own sections
 
-The page overflowed the main view with no way to reach the rest of it: the root
-container was a plain flex column with no height and no overflow rule, so
-everything past the viewport was simply clipped.
+Screenshot showed the hero card sliced through the title. The root is a column
+flex container, and flex items default to flex-shrink:1, so when the content grew
+taller than the viewport the browser compressed every section to fit instead of
+letting them overflow -- the text inside each card was then clipped by the card's
+own radius and overflow.
 
-Fixed by following the reference plugin's own root rule instead of inventing one.
-dsh-context styles its main view as:
+    .hsh64-root > * { flex: 0 0 auto }
 
-    .lc-root { padding:...; box-sizing:border-box; height:100%; overflow-y:auto }
-
-so .hsh64-root now carries height:100%, box-sizing:border-box and overflow-y:auto,
-plus overscroll-behavior:contain so the wheel does not chain into the app shell.
-
-The scrollbar is styled rather than left at the platform default: an 11px track
-with a transparent background and a rounded thumb drawn through content-box
-clipping, so it reads as a thin floating bar on both light and dark themes, and
-darkens on hover.
+Sections now keep their natural height and the existing overflow-y:auto takes
+over. This is the counterpart to the previous fix: height plus overflow alone is
+not enough in a flex column.
