@@ -1,21 +1,16 @@
-v0.7.5: delete the shadowing duplicate resolver
+v0.7.6: read sessions from the client controller and group them by workspace
 
-The trace ended the argument in one line:
+The list worked but every row said 未命名对话, because remote.session.list returns
+SessionListEntry where title is optional and absent until the host projects one.
+The client already holds the richer form: sessionController keeps SessionSummary
+values whose displayTitle is the final human-facing label (durable title, then
+project basename, then session id) and whose cwd identifies the workspace.
 
-    rs: null, hasNSsession: true, nsHasList: "function",
-    resolveErrors: null, thrown: null
+The panel now reads that snapshot first and only falls back to the remote list.
+Every row is grouped under its workspace, shown as the folder name with the full
+path beneath, matching how the left sidebar organises the same data. Blank
+sessions and subagent-originated sessions are filtered out, sort is newest first,
+and the list is capped at fourteen.
 
-NS.session held a working namespace with a list method, yet resolution returned
-null and never recorded a failure. Those facts are only consistent with there
-being two definitions, and there were: the pickNs version added in v0.7.2 at line
-45, and the original v0.7.1 version at line 72. JavaScript hoists function
-declarations and the last definition wins, so every poll ran the old resolver --
-which reads ctx.get(remote).session, hits the inject gate, and swallows the
-result as null.
-
-The stale pair is removed; remoteSession and remoteCommands now exist exactly
-once each. This is why each previous "fix" to the resolver changed nothing: the
-code being executed was never the code being edited.
-
-Checked the file for other duplicate top-level declarations afterwards; the only
-repeats left are ordinary parameter and local names inside separate functions.
+Group headers use the same row rhythm as the rest of the card, with a slightly
+tinted background so the workspace boundary reads at a glance.
