@@ -1,23 +1,21 @@
-v0.7.0: pick a conversation in the panel and act on it
+v0.7.1: reach the remote namespaces through optional injection
 
-The panel can now list conversations and run commands against the selected one,
-so compaction no longer requires switching tabs or remembering slash commands.
+The conversation list came back empty. ctx.get(remote) exposes only the
+namespaces the consumer declared -- the same gating that produced
+"cannot get property slots without inject" -- so remote.session was undefined and
+the panel rendered its empty state.
 
-    remote.session.list({})                       -> value.items
-    remote.commands.execute(sessionId, line, [])  -> runs /hsh-encode or /hsh-stats
-                                                     in that conversation
+Rather than declaring remote.session and remote.commands in exports.inject,
+which would stall the whole plugin when a namespace is absent, apply() now probes
+each one through ctx.inject([name], cb). Cordis runs the callback only when the
+service exists, so a missing namespace records an error string instead of
+blocking activation.
 
-Both namespaces are reached through ctx.get(remote) at call time rather than
-declared in inject, so a missing namespace degrades to a message instead of
-stalling the whole client plugin.
+The panel reports those results instead of a vague sentence: the empty state
+carries the injection outcomes, and the advanced section prints the injection log
+plus what the remote object actually exposes. The session load is also retried
+once after 900ms because injection callbacks can settle after the first render.
 
-Each row shows the title, a meta line (running state, last activity, message
-count) and two buttons: 压缩并索引 and 查占用. The pressed row shows 执行中… and
-its buttons are disabled while the call is in flight; the outcome is reported in
-the toast, and the command's own output appears in that conversation's stream.
-
-The list is capped at twelve entries and reports why it is empty when the
-session service is unreachable, rather than rendering nothing.
-
-Verified with a stub that feeds two sessions: the button count rises from 7 to 11
-in the rendered tree, which confirms the rows build from the list.
+Verified with a stub exposing only remote.settings through ctx.get: all three
+probe names reach ctx.inject, and the plugin still applies and registers its two
+slots.
