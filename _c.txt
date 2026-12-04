@@ -1,27 +1,25 @@
-v0.8.0: clearer modes, an optional rerank stage, and threshold compaction on switch
+v0.8.1: two modes, not three
 
-Three things the settings page never explained, plus one that was missing.
+I put my own implementation seam in front of the user: a third mode named
+"summary" that meant "compact but do not index", which is exactly "plugin off"
+described in technical terms. The user said the settings were unreadable and
+asked for the obvious model:
 
-Modes now say what they actually do, and the panel shows all three at once:
+    on   the plugin fully takes over compaction
+    off  official compaction takes over again
+    and when switching off, if the context already passed the official
+         threshold, compact once immediately so it cannot overflow
 
-  hsh      full takeover: compact, then encode the region into the local index
-  summary  takeover without indexing: official summarization and policy, no index
-  off      no takeover; the official backend is disabled by this plugin, so
-           nothing compacts -- the panel warns that context can then overflow
+That is what this version does.
 
-Reranking is new. Fingerprint retrieval orders by Hamming distance, which only
-sees word-level similarity, so an optional CrossEncoder stage scores
-query x passage pairs over the original text. No reranker ships with the plugin,
-so the model directory is a setting: when rerank is on but the path is empty the
-search falls back to fingerprint order and says why, and the panel shows an
-inline warning naming example models. The sidecar lazily loads the model, caches
-it per path, and returns actionable Chinese guidance for a missing path or a
-failed load instead of throwing.
+mode is now 启用/关闭 (hsh/off); a stored summary value is migrated to off so
+existing profiles keep working. The engine stays mounted in both states and
+simply passes through to the official implementation when off, which is what
+makes the switch take effect instantly instead of needing a reload.
 
-Switching modes through /hsh-mode now calls compactIfNeeded(pressure) once after
-persisting the setting, so moving from off back to summary or hsh compacts
-immediately when the threshold is already exceeded, and reports whether it did.
+/hsh-mode now runs compactIfNeeded(pressure) after persisting the new value in
+either direction, and says whether a compaction actually happened, so leaving
+the plugin on after a long session cannot strand an over-threshold context.
 
-Verified: both rerank guidance paths return ok:false with readable messages
-against a live sidecar (empty path, nonexistent directory); all four modules pass
-node --check and server.py parses.
+The panel shows two cards instead of three, the row is labelled 本插件 rather than
+工作方式, and the footer states the switch behaviour.
