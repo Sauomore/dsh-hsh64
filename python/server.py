@@ -153,16 +153,31 @@ def main() -> int:
         STATE["model"] = args.model
         log(f"codec preloaded in {time.time()-t0:.1f}s from {args.codec}")
 
-    if args.warm_embedder:
-        t0 = time.time()
-        m = hsh_codec.get_embedder(args.model)
-        log(f"embedder warm in {time.time()-t0:.1f}s dim={getattr(m, '_hsh_dim', '?')}")
+    # 注意：不要在这里同步预热嵌入模型 —— 那会把 READY 握手推迟 11 秒以上。
+    # 预热放到 READY 之后的后台线程里（见下）。
 
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     port = srv.server_address[1]
     # Node 侧靠这一行拿端口
     print(f"READY {port}", flush=True)
     log(f"listening on 127.0.0.1:{port}")
+
+    # READY 之后再预热：不拖慢握手，但让第一次工具调用不必等模型载入。
+    # 实测 bge-large 首次载入约 11s，冷驱动环境下可达 50s。
+    if args.warm_embedder:
+        def _warm() -> None:
+            try:
+                t0 = time.time()
+                hsh_codec.get_embedder(args.model)
+                log(f"embedder warm in {time.time() - t0:.1f}s")
+                # 再跑一次前向，触发 CUDA kernel 预热
+                t1 = time.time()
+                hsh_codec.embed(["预热"])
+                log(f"forward warm in {time.time() - t1:.1f}s")
+            except Exception as e:  # 预热失败不影响服务可用性
+                log(f"warm-up failed: {e}")
+
+        threading.Thread(target=_warm, daemon=True).start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

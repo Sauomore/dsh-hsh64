@@ -1,29 +1,32 @@
-v0.1.4: settings form for configuration, and tools instead of slash commands
+v0.1.5: fix the host crash, resolve Python robustly, warm the embedder
 
-Typing /hsh-mode and /hsh-clear was the awkward part of using this plugin. Two
-changes remove that need.
+Calling hsh_index killed the entire DSH host. The crash log shows two defects.
 
-Configuration now has a declared schemastery schema, so the Plugins settings
-page renders a form for it: mode, embedModel, indexDir, vocabPath, codecPath,
-postproc and its parameters, defaultN/defaultK, sampleBits, debug. Each field
-carries a description that becomes the form's help text. schemastery is
-resolved at runtime because the package ships under two names across DSH
-versions (schemastery / @deepseek-ai/schemastery), the same workaround the
-Blender plugin uses. A standalone check confirmed the schema builds, applies
-defaults, and rejects an invalid mode.
+1. No 'error' listener on the spawned child. spawn with a missing executable
+   emits only 'error' and never 'exit', and an unhandled 'error' event is an
+   uncaught exception. Node treated it as fatal and took the host down with it:
 
-Two new tools take over the actions that used to require commands:
+       fatal uncaught exception: Error: spawn F:\pythonw.exe ENOENT
 
-  hsh_clear   delete this session's index
-  hsh_stats   list segments with word/char counts and total disk usage
+   The sidecar now attaches an 'error' handler as well as 'exit', both routed
+   through a single settle guard, so a failed launch rejects the start promise
+   and surfaces as an ordinary tool error.
 
-Together with the existing hsh_index, the model can encode, inspect and clear
-the index on its own, so slash commands are now optional rather than the only
-route. Commands stay for keyboard users.
+2. The executable resolution trusted process.env.PYTHON, which on this machine
+   points at F:\pythonw.exe -- a path that does not exist. Candidates are now
+   probed instead of assumed: an absolute path must exist and must actually run
+   "import sys", a bare name must do the same, and the first working candidate
+   wins. Order is explicit config -> DSH_HSH64_PYTHON -> PYTHON -> python ->
+   python3 -> py. A new pythonPath setting lets the user pin it in the settings
+   form, and the failure message lists every candidate tried.
 
-Not done: a settings card with clickable action buttons. That needs a
-browser-side bundle in the client module system's lazy-CJS factory format, and
-DSH's tsdown client preset is not published, so hand-writing one is not
-worth the risk. Tools cover the same actions.
+3. First tool call paid an 11s model load (50s on a cold driver). The sidecar
+   now spawns with --warm-embedder, which loads bge-large on a background
+   thread after the READY handshake, so the handshake stays at ~370ms while the
+   first encode drops from 11355ms to 625ms. Steady state is 36-51ms per
+   segment and 21ms per query.
 
-Also drops a stray _m.txt that a previous commit message file left in the tree.
+Verified with the hostile environment still in place (PYTHON=F:\pythonw.exe):
+resolution finds "python", an all-candidates-missing setup raises a readable
+error instead of crashing, and the full chain (start -> codec -> encode ->
+query) completes with no uncaught exception or rejection.
