@@ -1,28 +1,18 @@
-v0.5.0: plain language and a real visual pass on the panel
+v0.5.1: make the panel scroll
 
-The panel was written for someone who already knew what HSH-64, Hamming
-distance, bit width, postprocessing and teacher top-k meant. Rewritten for
-people who just want their long conversations to stay usable:
+The page overflowed the main view with no way to reach the rest of it: the root
+container was a plain flex column with no height and no overflow rule, so
+everything past the viewport was simply clipped.
 
-  sidebar entry        上下文中枢 (HSH-64)  ->  上下文管家
-  page title           上下文管家, HSH-64 kept only as a small badge
-  mechanism            three plain steps: 整理 / 查找 / 取回, each one sentence
-  mode                 hsh/summary/off -> 完整模式 / 仅摘要 / 关闭, with what each
-                       one does in one line
-  postproc             says what the tradeoff is (slower但更准 / faster但可能找不全)
-  defaultK             每次返回多少候选, with 太少/太多 both explained
-  sampleBits           检索随机程度, moved into 高级设置
-  tools                six cards with a verb-first name (记录内容, 找相关片段,
-                       定位位置, 取出原句, 看占用, 清空记录) instead of raw
-                       tool ids, with icons
-  footer               states that everything stays on the machine
+Fixed by following the reference plugin's own root rule instead of inventing one.
+dsh-context styles its main view as:
 
-Visual work: radial-gradient hero with a filled logo tile, status pills with a
-live dot, numbered step cards, hover lifts on rows/tools/buttons, a real toggle
-switch for the boolean, segmented control for the tri-state, focus rings on the
-number inputs, and an inline status slot per row so a save shows 保存中/已保存/
-失败 without a global toast jump. Advanced settings and the diagnostic line are
-folded behind a details element and only appear when opened.
+    .lc-root { padding:...; box-sizing:border-box; height:100%; overflow-y:auto }
 
-Verified with node --check and a stub React render: 86 divs, 7 buttons, 2 number
-inputs, one details/summary, and all six tool icons resolve.
+so .hsh64-root now carries height:100%, box-sizing:border-box and overflow-y:auto,
+plus overscroll-behavior:contain so the wheel does not chain into the app shell.
+
+The scrollbar is styled rather than left at the platform default: an 11px track
+with a transparent background and a rounded thumb drawn through content-box
+clipping, so it reads as a thin floating bar on both light and dark themes, and
+darkens on hover.

@@ -1,6 +1,6 @@
 {
   "name": "dsh-hsh64",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "HSH-64 context index for DSH: encode overflow context into a local 64-bit word index (codes never enter the conversation) and expose hsh_search / hsh_locate / hsh_extract for on-demand retrieval.",
   "keywords": [
     "dsh",
