@@ -1,28 +1,19 @@
-v0.4.0: make the editable config fields volatile
+v0.4.1: surface the host refusal instead of hiding it
 
-The user asked me to go back to the official docs, and the answer was there in
-docs/subsystems/settings.zh.md and docs/cookbook/adding-a-settings-card.zh.md:
+ConfigForm.mutate swallows the host's answer: it awaits
+ctx.remote.settings.mutate(...), and on !ok it recovers and returns plain false.
+Every "被宿主拒绝" so far carried no reason by construction.
 
-    settings projects VOLATILE Config fields from the active profile entry
-    ordinary fields DO NOT ENTER the settings schema
-    editable fields are declared z.string().volatile() and read with .get()
+The panel now calls ctx.remote.settings.mutate(namespace, ops, undefined)
+directly when the remote namespace is reachable, so the toast shows
+error.code and error.message, and falls back to the form only when it is not.
 
-Every field of this plugin was ordinary, so the form had no writable field at
-all and the host rejected each write. My previous two attempts (wrong entry id,
-then a pinned bundle patch) were both guesses at a mechanism the docs state
-outright.
+A diagnostics row reports what remote.settings.describe() says: whether an
+`hsh64` namespace exists at all, its writability flag, and which fields it
+carries. That distinguishes "namespace missing" from "namespace present but
+refusing the write", which is the fork I have been guessing at.
 
-mode, postproc, defaultN, defaultK and sampleBits are now volatile, matching the
-cookbook pattern of `.default(...)` followed by `.volatile()`. At runtime those
-fields arrive as Volatile<T> references, so a live(ref, fallback) helper reads
-.get() and ordinary fields pass through unchanged -- verified against the
-installed schemastery 3.18.5, which returns refs for exactly the five volatile
-fields and a plain string for embedModel.
-
-/hsh-mode can no longer assign cfg.mode, because a Volatile reference is not
-writable. It now persists through ctx.get('settings').update('hsh64', { mode })
-and reports that settings is unavailable when it is.
-
-The panel drops the model and path rows: those fields are ordinary now and no
-longer reach the browser at all, so showing them would have meant showing
-defaults as if they were the configured values.
+The profile's own cordis.patch.yml lists editable entries as
+{ id, name, config } for plugins like ui-chat, while this plugin appears only
+through its bundle patch -- that difference is a candidate explanation, and the
+describe output will settle it.
