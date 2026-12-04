@@ -1,0 +1,27 @@
+Documentation: bilingual, user-facing, split by task
+
+Ten documents in five pairs, English at `docs/*.md` and Chinese at
+`docs/*.zh.md`, following the convention the host's own packages use. The README
+moved to English with README.zh.md carrying the Chinese text, and every doc link
+is an absolute GitHub URL so it resolves from the npm page as well.
+
+  getting-started  install, the profile row, first compaction, verification,
+                   where files land, disabling and removal
+  configuration    every field with type, default, volatility and advice; how
+                   layer precedence causes refused writes; model discovery
+                   rules; reranker degradation states
+  tools            the three-stage retrieval workflow with a real transcript,
+                   all eight tools and four commands, query-variant guidance,
+                   and why the default delimiter is 。 only
+  architecture     the 64-bit layout, PCA+ITQ encoding, ingest postprocessing,
+                   the compaction override and the two constraints that shaped
+                   it, index layout, sidecar protocol, measured timings
+  troubleshooting  the failures that actually happened, each with the cause that
+                   turned out to be real rather than the plausible one
+
+The troubleshooting document is the part that could not be written from
+imagination: "No configurable plugin entry" has two distinct causes (missing
+profile row, or a default export swallowing Config), `could not produce a smaller
+summary` has two (short region, long pointer), and the EPERM rename during update
+is the sidecar holding the directory open. Each is recorded with the evidence
+command that distinguishes it.

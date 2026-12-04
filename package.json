@@ -23,8 +23,10 @@
   "files": [
     "lib",
     "python/*.py",
+    "docs",
     "cordis.patch.yml",
     "README.md",
+    "README.zh.md",
     "LICENSE"
   ],
   "dsh": {

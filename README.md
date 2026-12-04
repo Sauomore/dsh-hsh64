@@ -1,63 +1,81 @@
 # dsh-hsh64
 
+[简体中文](https://github.com/Sauomore/dsh-hsh64/blob/main/README.zh.md) · **English**
+
 [![NPM Version](https://img.shields.io/npm/v/dsh-hsh64?logo=npm&label=npm)](https://www.npmjs.com/package/dsh-hsh64)
 [![NPM Downloads](https://img.shields.io/npm/d18m/dsh-hsh64?logo=npm&logoColor=red&label=downloads)](https://www.npmjs.com/package/dsh-hsh64)
 [![GitHub stars](https://img.shields.io/github/stars/Sauomore/dsh-hsh64?style=social)](https://github.com/Sauomore/dsh-hsh64)
 [![License](https://img.shields.io/npm/l/dsh-hsh64)](LICENSE)
 
-**让长对话压缩掉的内容还能找回来 —— DeepSeek Harness 的本地上下文索引插件。**
+**Keep what compaction throws away — a local context index plugin for DeepSeek Harness.**
 
-长对话聊到后面，早期内容会被压缩成一段摘要。摘要保住了大意，但细节没了：具体那句话怎么说的、哪个数字、哪段原话，都取不回来了。
+When a long conversation grows past the context budget, earlier history is compacted into a
+summary. The summary keeps the gist and loses the details: the exact wording, the numbers, the
+original sentence are gone.
 
-`dsh-hsh64` 在压缩发生的同时，把被压缩的原文编码成本机的一份索引。**对话里只多一行提示（约 60 字），原文留在你的磁盘上**；AI 需要细节时，用三个工具按词检索、按位置定位、按规则截取，把原句一句一句取回来。
+`dsh-hsh64` takes over compaction and, in the same pass, encodes the compacted original text into a
+local index. **The conversation gains one line of pointer text (~60 characters); the original
+stays on your disk.** When the agent needs detail, three tools walk back: search for words, locate
+the offset, extract the sentence.
 
-> 一段 1.5 KB 的中文原文，编码后的索引约 2.5 KB。所以索引**绝不进对话** —— 进对话的是指针，索引落盘。
-
----
-
-## 功能
-
-- **完全接管上下文压缩** — 压缩仍由官方逻辑生成摘要（质量不变），本插件在摘要之后多做一步：把原文写进本地索引，并附一行索引指针。
-- **两档开关，语义明确** — 「启用」= 插件接管压缩；「关闭」= 交回官方压缩。切换即时生效，且每次切换都会立刻按官方阈值检查一次，避免关闭时漏掉一次压缩导致上下文超限。
-- **三步取回** — `hsh_search` 只回候选词（便宜）→ `hsh_locate` 定位字符偏移（精确）→ `hsh_extract` 由 AI 自定规则截取原句。
-- **侧边栏面板** — 「上下文管家」列出按工作区分组的对话，可直接对任意对话执行压缩、查占用；设置项改动即时生效。
-- **可选精排** — 指纹检索只反映词级相似；需要更准时可挂一个 CrossEncoder 模型，对「查询 × 原文片段」重新打分。
-- **语义模型自动发现** — 不用手动填路径：会扫描常见目录并选用可用的最大模型，也支持自己指定。
-- **数据全在本机** — 索引与编码器缓存都在本地磁盘，不上传；清空只删本对话的索引。
+> A 1.5 KB Chinese passage becomes roughly 2.5 KB of index. That is exactly why the index never
+> enters the conversation — the conversation gets a pointer, the index stays on disk.
 
 ---
 
-## 安装 / 更新
+## What it does
 
-### 在 DeepSeek Harness 桌面版 / 网页版中安装
+- **Takes over compaction** — the summary still comes from the official implementation, so its
+  quality is unchanged. This plugin adds one step: encode the region, write it to the local index,
+  append a one-line pointer.
+- **One switch, two clear states** — *Enabled* means this plugin owns compaction; *Disabled* hands
+  compaction back to the official implementation. Switching is immediate, and every switch runs one
+  threshold check so leaving the plugin on after a long session cannot strand an over-budget context.
+- **Three-stage retrieval** — `hsh_search` returns candidate words only (cheap), `hsh_locate` returns
+  character offsets for an exact word, `hsh_extract` returns text under a rule you choose.
+- **Sidebar panel** — “Context Keeper” lists conversations grouped by workspace and can compact any
+  of them in place; settings changed there take effect immediately.
+- **Optional reranking** — fingerprint retrieval only measures word-level similarity. Attach a
+  CrossEncoder to rescore query × passage pairs when accuracy matters.
+- **Semantic model discovery** — no hand-written paths: it scans common locations, picks a usable
+  model, and shows you which one is in use.
+- **Local only** — index and encoder cache live on your disk and are never uploaded. Clearing removes
+  only this conversation's index.
 
-在 **Add plugin** 向导里搜索 `dsh-hsh64`，点击 **Install**。
+---
 
-### 使用 `dsh` CLI
+## Install
+
+### From the desktop or web app
+
+Search for `dsh-hsh64` in the **Add plugin** wizard and click **Install**.
+
+### With the `dsh` CLI
 
 ```sh
 dsh plugin --profile desktop add dsh-hsh64
 ```
 
-更新：
+Update later:
 
 ```sh
 dsh plugin --profile desktop update dsh-hsh64@latest
 ```
 
-### 从源码安装（开发用）
+### From source
 
 ```sh
 git clone git@github.com:Sauomore/dsh-hsh64.git
 cd dsh-hsh64
 npm install
-dsh plugin --profile desktop add /绝对路径/dsh-hsh64
+dsh plugin --profile desktop add /absolute/path/to/dsh-hsh64
 ```
 
-### 安装后必须做的一步：注册 profile 条目
+### One required step after installing
 
-设置页能改配置，前提是插件在 **profile 的 `cordis.patch.yml`** 里有一行显式条目。在
-`~/.dsh/profiles/desktop/cordis.patch.yml` 追加：
+The settings page can only write configuration for a plugin that has an explicit row in the
+**profile's** `cordis.patch.yml`. Append this to
+`~/.dsh/profiles/desktop/cordis.patch.yml`:
 
 ```yaml
 - id: hsh64
@@ -66,162 +84,47 @@ dsh plugin --profile desktop add /绝对路径/dsh-hsh64
     mode: hsh
 ```
 
-`id` 必须与插件自己的行 id 一致（本插件是 `hsh64`）。这不是本插件的特殊要求，
-而是设置服务的实现决定的：它只认得 profile 补丁文档里的行。
+`id` must match the plugin's own row id (`hsh64`). This is not specific to this plugin — the settings
+service resolves entries through the profile patch document only.
+
+See [docs/getting-started.md](https://github.com/Sauomore/dsh-hsh64/blob/main/docs/getting-started.md) for the full walkthrough.
 
 ---
 
-## 快速开始（30 秒）
+## Quick start
 
-1. 安装并重启 DeepSeek Harness。
-2. 打开左侧边栏 **「上下文管家」**，确认「本插件」处于 **启用**。
-3. 正常对话。上下文变长后会按官方阈值自动压缩，并悄悄建立索引。
-4. 想立刻试：点面板里任一对话的 **「压缩并索引」**，或输入 `/hsh-encode`。
-5. 之后问助手旧内容，它会先 `hsh_search` 找词、再 `hsh_locate` 定位、`hsh_extract` 取原句。
+1. Install, then restart DeepSeek Harness.
+2. Open **Context Keeper** in the left sidebar and confirm the plugin is **Enabled**.
+3. Chat normally. When history grows past the threshold it is compacted and indexed automatically.
+4. To try it now: press **Compact & index** on any row, or run `/hsh-encode`.
+5. Ask about earlier content — the agent runs `hsh_search`, then `hsh_locate`, then `hsh_extract`.
 
 ---
 
-## 怎么用
+## Documentation
 
-### 直接说人话
-
-不用记工具名，直接要求即可：
-
-> 「把前面聊的关于协议设计的部分存进索引」
-> 「前面说过重试几次来着？帮我找找原话」
-> 「这段对话一共占了多少索引空间？」
-
-### 斜杠命令
-
-| 命令 | 作用 |
+| Document | Contents |
 |---|---|
-| `/hsh-encode` | 立刻压缩一次并建立索引 |
-| `/hsh-stats` | 查看本对话索引的段数、词数、占用 |
-| `/hsh-clear` | 清空本对话索引 |
-| `/hsh-mode` | 切换启用/关闭，并立刻检查一次官方阈值 |
+| [Getting started](https://github.com/Sauomore/dsh-hsh64/blob/main/docs/getting-started.md) | Install, profile row, first compaction, verifying it worked |
+| [Configuration](https://github.com/Sauomore/dsh-hsh64/blob/main/docs/configuration.md) | Every setting, defaults, recommendations, model discovery, reranking |
+| [Tools and commands](https://github.com/Sauomore/dsh-hsh64/blob/main/docs/tools.md) | All eight tools and four slash commands, with parameters and examples |
+| [Architecture](https://github.com/Sauomore/dsh-hsh64/blob/main/docs/architecture.md) | Encoding, index layout, compaction takeover, sidecar protocol, data locations |
+| [Troubleshooting](https://github.com/Sauomore/dsh-hsh64/blob/main/docs/troubleshooting.md) | Known errors and what actually causes them |
 
-### 侧边栏面板
-
-「上下文管家」包含：
-
-- **对话** — 按工作区分组，显示真实标题；每行可「压缩并索引」「查占用」
-- **常用操作** — 一键复制命令
-- **设置** — 开关、检索优化、返回候选数、精排
-- **高级设置** — 检索随机程度、语义模型目录、索引位置、诊断信息
-
-> 想放截图？把图片放到 `docs/panel.png`，然后把下面这行的注释去掉即可。
-> <!-- ![侧边栏面板](docs/panel.png) -->
+Chinese versions use the `*.zh.md` suffix, for example
+[中文文档](https://github.com/Sauomore/dsh-hsh64/blob/main/docs/getting-started.zh.md).
 
 ---
 
-## 设置说明
+## Requirements
 
-| 设置项 | 作用 | 建议 |
-|---|---|---|
-| **本插件** | 启用 = 接管压缩并建索引；关闭 = 交回官方压缩 | 保持启用 |
-| **检索优化** | 入库时做段内后处理，召回 0.35 → 0.80，代价是多花几秒 | 保持开启 |
-| **每次返回多少候选** | `hsh_search` 默认返回词数 | 10 |
-| **精排** | 用 CrossEncoder 对候选重新打分，更准但更慢 | 有模型再开 |
-| **精排模型目录** | CrossEncoder 权重目录 | 见下 |
-| **精排后保留条数** | 精排后最终返回多少条 | 5 |
-| **语义模型目录** | 把词变成向量的模型 | 留空自动发现 |
-| **检索随机程度** | 每次从 52 位里随机取几位比对 | 40（默认） |
-
-### 关于精排模型
-
-本插件**不内置**精排模型。需要一个 CrossEncoder 目录（内含 `config.json` 与权重），例如
-`BAAI/bge-reranker-base` 或 `bge-reranker-v2-m3` 的本地副本。
-
-- 开了精排但没填目录 → 自动退回指纹排序，面板给橙色提示，**不会中断检索**
-- 目录不存在 / 权重不全 → 同样退回，并说明具体路径
-
-### 关于语义模型
-
-留空时会自动扫描并选用**体积最大**的可用模型，扫描位置：
-
-1. `DSH_HSH64_MODEL_DIRS`（多个目录用 `;` 分隔）
-2. `F:\hsh64_models`
-3. `~/.dsh/hsh64/models`
-4. `~/.cache/huggingface/hub`（兼容 `models--*/snapshots/*` 缓存布局）
-5. 内置已知路径
-
-目录须同时含 `config.json` 与真实权重才会被采纳。启动后会把选中的路径写回设置，
-所以面板里看到的就是实际在用的那个。无 CUDA 时自动用 CPU。
+- DeepSeek Harness 0.2.0 or newer
+- Python 3.10+ with `numpy`, `scikit-learn`, `jieba`, `sentence-transformers`
+- A local sentence-transformers embedding model (auto-discovered; see
+  [Configuration](https://github.com/Sauomore/dsh-hsh64/blob/main/docs/configuration.md#semantic-model))
 
 ---
 
-## 常见问题
-
-**会占多少磁盘？**
-索引约为原文的 1.6 倍。示例：317 个词的段落约 34 KB。编码器缓存另计（一次拟合后复用）。
-
-**会把对话内容上传吗？**
-不会。摘要由官方压缩逻辑产生（本来就会调用你的模型），索引与编码器缓存都在本机磁盘。
-
-**关闭插件后压缩谁来管？**
-官方压缩接管。因为本插件接管期间停用了官方压缩后端，所以关闭时插件会立刻按官方阈值
-检查一次，达到阈值就当场压缩，避免上下文超限。
-
-**压缩一直失败，提示 "could not produce a smaller summary"？**
-这是官方压缩的体积校验：摘要必须比被压缩内容更小。历史太短时压缩本身没有意义，
-换成在长对话里操作即可。小于 3000 字符的区间会跳过编码，只做官方摘要。
-
-**没装精排模型，功能受影响吗？**
-不受影响，只是排序只按指纹距离。开启精排后若未配置模型，会自动退回并给出提示。
-
-**换了语义模型会怎样？**
-编码器（PCA + ITQ）与模型绑定，换模型后需要重新拟合编码器，已有索引的码不再兼容 ——
-建议换模型后清空索引并重新建立。
-
-**索引是全局的还是按对话？**
-按会话隔离。`hsh_stats` / `hsh_clear` 都只作用于当前对话。
-
----
-
-## 工作原理（可选读）
-
-1. **编码** — 中文分词（jieba）取词性与词，句子用语义模型编码成 1024 维向量，
-   降维到 52 位语义码；词性占高位，构成 64 位指纹。
-2. **入库** — 段内做一次后处理（教师近邻 → 贪心翻转），召回从 0.35 提升到约 0.80。
-3. **检索** — 查询编码成同构指纹，与索引做非对称汉明距离，返回最近的词（不含原文）。
-4. **定位与截取** — 用确切词的全量码扫描出字符偏移，再按调用方指定的规则截取。
-
----
-
-## 已知限制
-
-- 首次使用需载入语义模型（约 10–20 秒），之后常驻复用
-- 单段编码约 50 ms–1 s，取决于文本长度与后处理开关
-- 精排模型需自备；本机没有内置
-- 小于 3000 字符的压缩区间不建索引（不值得，且可能顶破官方体积校验）
-- 切换语义模型后旧索引不兼容
-
----
-
-## 开发
-
-```sh
-npm install
-# 宿主编译 / 语法检查
-node --check lib/index.js
-# Python 侧
-python -m py_compile python/*.py
-```
-
-目录：
-
-```
-lib/index.js        宿主：工具、命令、设置、压缩引擎挂载
-lib/client.js       浏览器端：侧边栏面板
-lib/compaction.js   压缩引擎：官方摘要 + 本地索引
-lib/sidecar.js      Python 边车进程管理
-lib/store.js        索引存储
-python/             编码器、HTTP 服务、后处理
-cordis.patch.yml    组合包补丁
-```
-
----
-
-## 许可
+## License
 
 MIT
