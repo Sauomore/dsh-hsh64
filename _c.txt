@@ -1,29 +1,28 @@
-v0.4.6: drop the default export that swallowed Config
+v0.5.0: plain language and a real visual pass on the panel
 
-hsh_diag pointed at the last link: the entry was present in configEditor
-(233 entries, hsh64 among them) and this module's Config really is a schemastery
-schema, but the row reported hasConfigSchema false, and settings.describe()
-listed 26 namespaces without hsh64.
+The panel was written for someone who already knew what HSH-64, Hamming
+distance, bit width, postprocessing and teacher top-k meant. Rewritten for
+people who just want their long conversations to stay usable:
 
-The cause was one line at the end of the module:
+  sidebar entry        上下文中枢 (HSH-64)  ->  上下文管家
+  page title           上下文管家, HSH-64 kept only as a small badge
+  mechanism            three plain steps: 整理 / 查找 / 取回, each one sentence
+  mode                 hsh/summary/off -> 完整模式 / 仅摘要 / 关闭, with what each
+                       one does in one line
+  postproc             says what the tradeoff is (slower但更准 / faster但可能找不全)
+  defaultK             每次返回多少候选, with 太少/太多 both explained
+  sampleBits           检索随机程度, moved into 高级设置
+  tools                six cards with a verb-first name (记录内容, 找相关片段,
+                       定位位置, 取出原句, 看占用, 清空记录) instead of raw
+                       tool ids, with icons
+  footer               states that everything stays on the machine
 
-    export default { name, inject, apply }
+Visual work: radial-gradient hero with a filled logo tile, status pills with a
+live dot, numbered step cards, hover lifts on rows/tools/buttons, a real toggle
+switch for the boolean, segmented control for the tri-state, focus rings on the
+number inputs, and an inline status slot per row so a save shows 保存中/已保存/
+失败 without a global toast jump. Advanced settings and the diagnostic line are
+folded behind a details element and only appear when opened.
 
-cordis-plugin-loader's unwrapExports prefers the default export:
-
-    exports = exports.default ?? exports
-
-so the object handed to the registry was that literal -- name, inject, apply and
-nothing else. registry then builds runtime as { name, callback, fibers,
-Config: plugin.Config }, and plugin.Config was undefined. Every downstream
-symptom followed: no schema in the runtime, no namespace in describe(), and
-"No configurable plugin entry \"hsh64\"" on write.
-
-The default export is gone; the module uses named exports only, as the shipped
-DSH plugins do (name / inject / apply / Config). A comment records why, because
-this failure mode is silent: the plugin still loads, still registers tools, and
-only the settings channel is dead.
-
-This also explains why the earlier fixes each moved nothing: entry id, pinned
-bundle config and volatile fields were all necessary conditions, but the schema
-never reached the runtime in the first place.
+Verified with node --check and a stub React render: 86 divs, 7 buttons, 2 number
+inputs, one details/summary, and all six tool icons resolve.
