@@ -1,26 +1,18 @@
-v0.8.2: independent semantic model discovery, verified end to end
+Rewrite the README for users, not for the author
 
-Release contents since the last published version (0.7.1):
+The old README documented internals in the order they were built: encoding
+pipeline, HSH-64 layout, sidecar protocol, then settings. A reader arriving from
+the plugin gallery had to assemble the purpose from the pieces.
 
-  two-mode switch   启用 takes over compaction and indexes; 关闭 hands compaction
-                    back to the official implementation. The engine stays
-                    mounted, so switching is immediate, and every switch runs one
-                    threshold check so leaving a long session cannot strand an
-                    over-threshold context.
-  rerank stage      optional CrossEncoder rescoring over original passages, with
-                    an explicit fallback and guidance when no model is set
-  model discovery   the semantic model is no longer three hardcoded paths; it
-                    scans common locations, accepts only directories that hold
-                    config.json plus weights, picks the largest when unset, writes
-                    the chosen path back to settings, and falls back to CPU
-                    without CUDA
-  hsh_models        new tool listing discovered models and the one in use
-  several bug fixes the client resolver was shadowed by a duplicate definition,
-                    settings writes required the profile row and the volatile
-                    fields, and the default export swallowed Config
+The new one leads with the problem and the promise, follows the structure of the
+sibling plugin this project was modelled on: badges, one-sentence pitch, feature
+bullets with bold names, install through the Add plugin wizard and the CLI, a
+thirty-second quick start, the three ways to drive it, a settings table with
+recommendations, an FAQ that answers the questions actually asked during
+development (disk cost, uploads, who compacts when disabled, the "could not
+produce a smaller summary" error, reranker without a model, model switches), and
+only then a short technical section for those who want it.
 
-Functional check on the live host: index 100 words/178 chars, search returned
-word candidates with distances, locate returned offset 173, extract returned the
-expected sentence, stats reported three segments / 56.6 kB. Sidecar checks:
-rerank guidance for an empty path and for a nonexistent directory, plus /models
-reporting three discovered models with the current one resolved.
+package.json description and keywords were rewritten to match how the plugin
+should surface in search: it is a context-compression memory plugin, not a hash
+experiment.

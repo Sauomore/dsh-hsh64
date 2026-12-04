@@ -1,15 +1,18 @@
 {
   "name": "dsh-hsh64",
   "version": "0.8.2",
-  "description": "HSH-64 context index for DSH: encode overflow context into a local 64-bit word index (codes never enter the conversation) and expose hsh_search / hsh_locate / hsh_extract for on-demand retrieval.",
+  "description": "让长对话压缩掉的内容还能找回来：接管上下文压缩，把原文编码进本机索引，AI 可按词检索、定位并取回原句。索引不进对话。",
   "keywords": [
     "dsh",
     "dsh-plugin",
+    "deepseek-harness",
     "context",
     "compaction",
-    "hash",
+    "memory",
     "retrieval",
-    "semantic-search"
+    "semantic-search",
+    "long-context",
+    "local-first"
   ],
   "type": "module",
   "main": "./lib/index.js",
