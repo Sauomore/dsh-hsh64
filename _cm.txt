@@ -1,0 +1,25 @@
+v0.1.6: give every occurrence of a word the same 64-bit code
+
+hsh_locate returned one offset for a word that occurs three times. The cause was
+in how the disambiguation byte is assigned:
+
+    used = seen.get(bucket, 0)
+    seen[bucket] = used + 1
+    abs_byte = (probe + used) & 0xFF
+
+abs was incremented per occurrence, so the three 传承 tokens landed in the same
+bucket but with different abs bytes and therefore different 64-bit codes. The
+search output makes it visible: the same word appears as ...002a, ...002b and
+...002c. That contradicts the whole premise of a word having one fingerprint.
+
+abs is now assigned per (bucket, word) and cached, so repeated occurrences reuse
+the byte; only genuinely different words colliding inside a bucket advance the
+probe. A unit check confirms three occurrences of 传承 now produce one code.
+
+hsh_locate also stopped requiring an exact 64-bit match. It matches on the word
+plus its 52-bit semantic code, which is the real fingerprint, and returns every
+offset with a count. That keeps old indexes readable and makes 52-bit collisions
+the only way two different words can be confused, which the word string filters.
+
+Existing indexes carry the unstable codes, so they need re-indexing after this
+upgrade; the local index was cleared.

@@ -241,17 +241,31 @@ def build_segment_index(
         t_post = 0.0
 
     words: list[dict] = []
-    seen: dict[tuple[int, int], int] = {}
+    # abs 必须按「(桶, 词)」稳定分配：同一个词无论出现几次都得到同一个 64 位码。
+    # 之前的写法按出现次数递增（probe + used），导致同一词在段内出现 3 次就有 3 个
+    # 不同码，hsh_locate 只能命中第一次 —— 这与「词 → 唯一指纹」的前提相违背。
+    import zlib
+    bucket_used: dict[tuple[int, int], set[int]] = {}
+    word_abs: dict[tuple[tuple[int, int], str], int] = {}
     for i, t in enumerate(toks):
         sb = sim_bits[i]
         sim_hex = bits_to_sim_hex(sb)
-        # feat 与 sim 低 8 位构成桶；桶内用词哈希做 8 位消歧
-        import zlib
+        # feat 与 sim 低 8 位构成桶
         bucket = (t["feat"], int(sim_hex[-2:], 16))
-        probe = zlib.crc32(t["w"].encode("utf-8")) & 0xFF
-        used = seen.get(bucket, 0)
-        seen[bucket] = used + 1
-        abs_byte = (probe + used) & 0xFF
+        key = (bucket, t["w"])
+        cached = word_abs.get(key)
+        if cached is not None:
+            abs_byte = cached
+        else:
+            probe = zlib.crc32(t["w"].encode("utf-8")) & 0xFF
+            used = bucket_used.setdefault(bucket, set())
+            tries = 0
+            while probe in used and tries < 256:
+                probe = (probe + 1) & 0xFF
+                tries += 1
+            used.add(probe)
+            word_abs[key] = probe
+            abs_byte = probe
         code = make_code64(t["feat"], sb, abs_byte)
         words.append({
             "w": t["w"], "flag": t["flag"], "feat": t["feat"],
