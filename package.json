@@ -75,6 +75,7 @@
     "selfcheck:e2e": "node scripts/selfcheck-e2e.mjs",
     "selfcheck": "npm run selfcheck:codec && npm run selfcheck:engine && npm run selfcheck:e2e && npm run selfcheck:doctor",
     "bench": "node scripts/bench-engines-v2.mjs",
-    "selfcheck:doctor": "node scripts/selfcheck-doctor.mjs"
+    "selfcheck:doctor": "node scripts/selfcheck-doctor.mjs",
+    "smoke": "node scripts/smoke-host.mjs"
   }
 }
