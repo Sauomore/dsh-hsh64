@@ -7,3 +7,6 @@ node_modules/
 
 .npmrc
 pnpm-lock.yaml
+
+# 临时提交信息文件
+_*.txt
