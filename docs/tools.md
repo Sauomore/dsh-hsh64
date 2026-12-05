@@ -115,6 +115,14 @@ Segment ids, word counts, character counts and total disk usage for this session
 
 Delete this session's index. Conversation history is untouched.
 
+### `hsh_doctor`
+
+Read-only environment report: which engine is active and why, whether Python and its packages
+are present, whether a semantic model was found, whether the profile registers the plugin,
+whether compaction was taken over, how large the session index is, and the next concrete step.
+Use it before suggesting any fix. Also available as the `/hsh-doctor` slash command and as a
+button in the panel.
+
 ### `hsh_models`
 
 List embedding models discovered on this machine, with approximate size, path, and which one is in

@@ -2,6 +2,11 @@
 
 **English** · [简体中文](#中文版)
 
+> **Beta (1.0.0-beta.1).** Everything a user needs works — install, encode, search, locate,
+> extract, and the panel — but the plugin has only existed for a few days and has not been
+> exercised by many people yet. Expect rough edges; please report them. Install with the
+> `beta` tag to try it: `npm i dsh-hsh64@beta`, or pin `dsh-hsh64@1.0.0-beta.1`.
+
 [![NPM Version](https://img.shields.io/npm/v/dsh-hsh64?logo=npm&label=npm)](https://www.npmjs.com/package/dsh-hsh64)
 [![NPM Downloads](https://img.shields.io/npm/d18m/dsh-hsh64?logo=npm&logoColor=red&label=downloads)](https://www.npmjs.com/package/dsh-hsh64)
 [![GitHub stars](https://img.shields.io/github/stars/Sauomore/dsh-hsh64?style=social)](https://github.com/Sauomore/dsh-hsh64)
@@ -47,6 +52,7 @@ recognise synonyms. Install Python and a model and the plugin upgrades itself �
 indexed keep working and are marked with the engine that produced them.
 
 ```sh
+/hsh-doctor                 # full environment report: what works, what is missing, what to do
 /hsh-engine                 # show the current engine and why
 /hsh-engine auto            # default: semantic when available, otherwise lightweight
 /hsh-engine lexical         # force zero-dependency mode
@@ -167,6 +173,10 @@ MIT
 
 [English](#dsh-hsh64) · **简体中文**
 
+> **Beta（1.0.0-beta.1）** —— 用户需要的功能都已打通：安装、编码、检索、定位、取回、面板，
+> 但插件上线才几天，还没有经过足够多人的真实使用，可能有粗糙的地方，欢迎反馈。
+> 想试用请装 `beta` 标签：`npm i dsh-hsh64@beta`，或锁定 `dsh-hsh64@1.0.0-beta.1`。
+
 **让长对话压缩掉的内容还能找回来 —— DeepSeek Harness 的本地上下文索引插件。**
 
 **已收录** —— [dshfind](https://dshfind.com/zh/plugins/Sauomore/dsh-hsh64) 的 Memory & Context 分类。
@@ -201,6 +211,7 @@ n-gram 哈希进同样的 64 位结构，所以「找出用过这个词的那句
 装好 Python 和模型后插件会自动升级 —— 已建立的索引照常可用，并标记着当初由哪个引擎编码。
 
 ```sh
+/hsh-doctor                 # 完整环境自检：哪些可用、缺什么、下一步做什么
 /hsh-engine                 # 查看当前引擎与原因
 /hsh-engine auto            # 默认：有语义就用语义，否则轻量
 /hsh-engine lexical         # 强制零依赖模式
