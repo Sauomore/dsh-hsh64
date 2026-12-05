@@ -151,6 +151,16 @@ through the command channel directly.
 
 ---
 
+### `/hsh-engine`
+
+Switch the encoding engine: `/hsh-engine auto|semantic|lexical`. Without an argument it prints the
+effective engine, the semantic encoder state, and the reason (for example "no Python interpreter
+found").
+
+**Semantic** mode needs Python 3.10+ and a local embedding model; **lightweight** mode is pure JS,
+zero dependencies, and takes milliseconds — it matches literal and near-identical wording but not
+synonyms. `auto` upgrades to semantic as soon as it becomes available.
+
 ## The panel
 
 **Context Keeper** in the left sidebar:

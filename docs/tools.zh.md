@@ -145,6 +145,14 @@ hsh_extract {"segment": "seg-a", "start": 100, "mode": "after", "until": "。"}
 
 ---
 
+### `/hsh-engine`
+
+切换编码引擎：`/hsh-engine auto|semantic|lexical`。不带参数时显示当前引擎、语义编码器状态
+与原因（例如「没有 Python 解释器」）。
+
+**语义模式**需要 Python 3.10+ 与本地嵌入模型；**轻量模式**是纯 JS 实现，零依赖、毫秒级，
+能检索字面与相近写法，但不认同义词。`auto` 会在语义就绪时自动升级。
+
 ## 面板
 
 左侧边栏的 **「上下文管家」**：

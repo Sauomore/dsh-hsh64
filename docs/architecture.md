@@ -124,7 +124,8 @@ short Chinese line, and regions under 3000 characters are skipped entirely.
 The session id comes from the agent session; `hsh_stats` and `hsh_clear` operate on the current
 session only, so indexing one conversation never leaks into another.
 
-Disk cost is roughly 1.6× the source text. A 317-word passage produces about 34 KB of `words.jsonl`,
+Disk cost is roughly 14–17× the source text (about 112 bytes per word). A 317-word passage produces
+about 34 KB of `words.jsonl`,
 because each word carries its own offsets and hex codes.
 
 ## Sidecar protocol
@@ -158,7 +159,9 @@ exception and kills the host process — which is exactly what happened once dur
 | Query encode | ~21 ms |
 | Codec fit (first time) | ~20 s, then cached |
 
-Codes cost about 1.6× the UTF-8 size of the source, which is why they never enter the conversation.
+The 64-bit codes themselves cost about 8 bytes per word — roughly the UTF-8 size of a Chinese source.
+The JSONL wrapper (hex strings and character offsets) is what dominates disk usage; that is still
+exactly why the index never enters the conversation.
 
 ## Failure modes worth knowing
 

@@ -1,0 +1,26 @@
+Add a zero-dependency encoding engine, so the plugin works without Python
+
+The semantic engine needs Python, four packages and a 2.4 GB model. Anyone
+without that setup got a plugin that installed and then did nothing. This release
+adds a second engine written in plain JavaScript and picks one automatically.
+
+lib/codec-lexical.js hashes a word's character n-grams into the same 64-bit layout
+the semantic encoder produces (feat 4 | sim 52 | abs 8), so the index format,
+search, locate and extract paths are unchanged. Segmentation uses the platform's
+Intl.Segmenter instead of jieba. Measured on a 3,700-character Chinese document:
+literal recall 100%, synonym recall 0%, 2 ms per segment, zero dependencies. The
+semantic engine reaches 100% literal and 75% synonym recall.
+
+lib/encoder.js owns the choice: auto probes the semantic engine in the background,
+waits at most six seconds, and upgrades as soon as it becomes available; explicit
+'semantic' never degrades silently; explicit 'lexical' never touches Python. Every
+segment records the engine that produced it, because codes from the two engines are
+not comparable - search groups by engine and reports how many segments it skipped.
+
+Also: /hsh-engine command, engine in hsh_diag and hsh_stats, engine in the pointer
+text, and npm scripts for the three self-check suites (55 assertions). The README is
+now a single bilingual file: npm renders only README.md, and it force-includes every
+README*, so the separate Chinese file was removed rather than shipped and ignored.
+
+Documentation correction: the index is 14-17x the source text on disk (112 bytes per
+word), not 1.6x - the earlier number counted only the 8-byte codes.

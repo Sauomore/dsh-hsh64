@@ -113,7 +113,8 @@ if (framedSummaryTokenCount >= prepared.shadowedRouteTokenCount) throw
 
 会话 id 来自 agent 会话；`hsh_stats`、`hsh_clear` 只作用于当前会话，所以索引一个对话不会串到另一个。
 
-磁盘开销约为原文的 1.6 倍。317 个词的段落产生约 34 KB 的 `words.jsonl`，因为每个词都带自己的偏移与十六进制码。
+磁盘开销约为原文的 14–17 倍（每词约 112 字节）。317 个词的段落会产生约 34 KB 的 `words.jsonl`，
+因为每个词都带自己的字符偏移与十六进制码。
 
 ## 边车协议
 
@@ -144,7 +145,8 @@ if (framedSummaryTokenCount >= prepared.shadowedRouteTokenCount) throw
 | 查询编码 | 约 21 ms |
 | 编码器拟合（首次） | 约 20 s，之后缓存 |
 
-码的体积约为原文 UTF-8 的 1.6 倍，这就是它们绝不进入对话的原因。
+64 位码本身每词约 8 字节，大致相当于中文原文的 UTF-8 体积；占空间的是 JSONL 外壳（十六进制串与偏移）。
+无论哪种算法，索引都不进入对话。
 
 ## 值得知道的失败模式
 

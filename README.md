@@ -21,10 +21,37 @@ local index. **The conversation gains one line of pointer text (~60 characters);
 stays on your disk.** When the agent needs detail, three tools walk back **by meaning**: search candidate words, locate the offset, extract the
 sentence.
 
-> A 1.5 KB Chinese passage becomes roughly 2.5 KB of index. That is exactly why the index never
-> enters the conversation — the conversation gets a pointer, the index stays on disk.
+> A 1.5 KB Chinese passage becomes about 20 KB of `words.jsonl` on disk (112 bytes per word:
+> the code, its hex form, and the character offsets). The 64-bit codes alone would be ~8 bytes
+> per word. Either way the index never enters the conversation — the conversation gets a
+> pointer, the index stays on disk.
 
 ---
+
+## Two engines: semantic, or zero-dependency
+
+The plugin can encode with either of two engines, and picks one automatically:
+
+| | Semantic | Lightweight |
+|---|---|---|
+| Needs | Python 3.10+, 4 packages, a local embedding model (~2.4 GB) | **nothing** |
+| First use | tens of seconds (model load) | instant |
+| Literal recall | 100% | **100%** |
+| Synonym recall | 75% | 0% |
+| Encoding speed | ~20 s cold, ~40 ms per segment warm | **~2 ms per segment** |
+
+Measured on a 3,700-character Chinese document with 8 synonym pairs
+(`scripts/bench-engines-v2.mjs`). The lightweight engine hashes character n-grams into the same
+64-bit layout, so "find the sentence that used this word" works with zero setup; it just does not
+recognise synonyms. Install Python and a model and the plugin upgrades itself — segments already
+indexed keep working and are marked with the engine that produced them.
+
+```sh
+/hsh-engine                 # show the current engine and why
+/hsh-engine auto            # default: semantic when available, otherwise lightweight
+/hsh-engine lexical         # force zero-dependency mode
+/hsh-engine semantic        # force semantic (errors if the environment is missing)
+```
 
 ## What it does
 
@@ -151,10 +178,34 @@ MIT
 **对话里只多一行提示（约 60 字），原文留在你的磁盘上**；AI 需要细节时，用三个工具**按语义检索**：先搜候选词、
 再定位位置、最后按规则截取，把原句一句一句取回来。
 
-> 一段 1.5 KB 的中文原文，编码后索引约 2.5 KB。所以索引**绝不进对话** —— 进对话的是指针，
-> 索引落盘。
+> 一段 1.5 KB 的中文原文，落盘的 `words.jsonl` 约 20 KB（每词 112 字节：码、十六进制串、
+> 字符偏移）。如果只算 64 位码本身，每词约 8 字节。无论哪种算法，索引都**绝不进对话** ——
+> 进对话的是指针，索引落盘。
 
 ---
+
+## 两种编码引擎：语义，或零依赖
+
+插件有两套编码引擎，自动选择：
+
+| | 语义模式 | 轻量模式 |
+|---|---|---|
+| 需要 | Python 3.10+、4 个依赖包、本地嵌入模型（约 2.4 GB） | **什么都不需要** |
+| 首次可用 | 几十秒（载入模型） | 立刻 |
+| 字面召回 | 100% | **100%** |
+| 同义词召回 | 75% | 0% |
+| 编码速度 | 冷启约 20 秒，热态约 40 ms/段 | **约 2 ms/段** |
+
+数据来自 3,700 字中文文档 + 8 组同义词对（`scripts/bench-engines-v2.mjs`）。轻量模式把字符
+n-gram 哈希进同样的 64 位结构，所以「找出用过这个词的那句话」零配置就能用，只是不认同义词。
+装好 Python 和模型后插件会自动升级 —— 已建立的索引照常可用，并标记着当初由哪个引擎编码。
+
+```sh
+/hsh-engine                 # 查看当前引擎与原因
+/hsh-engine auto            # 默认：有语义就用语义，否则轻量
+/hsh-engine lexical         # 强制零依赖模式
+/hsh-engine semantic        # 强制语义（环境缺失会报错）
+```
 
 ## 功能
 
