@@ -1,9 +1,0 @@
-Split the discussion draft into instructions and copy-ready body
-
-The draft wrapped the post in a three-backtick fence while the post itself
-contains fenced code blocks, so the outer fence closed at the first inner one and
-the rendered file was truncated. Two files now:
-
-  discussion-post.md   the instructions, with the outer fence widened to four
-                       backticks so the body renders whole
-  discussion-body.md   the body alone, no wrapper -- open it and select all
