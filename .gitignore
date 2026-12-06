@@ -13,3 +13,9 @@ _*.txt
 
 # 临时调试脚本（下划线开头）
 _*.py
+
+# 内部资料 / 开发临时脚本 —— 不进公开仓库
+docs/promotion.md
+docs/marketplace/
+tests/_test_*.mjs
+_private/
