@@ -8,7 +8,7 @@ node_modules/
 .npmrc
 pnpm-lock.yaml
 
-# 临时提交信息文件
+# temporary debug scripts (leading underscore)
 _*.txt
 
 # 涓存椂璋冭瘯鑴氭湰锛堜笅鍒掔嚎寮�澶达級
