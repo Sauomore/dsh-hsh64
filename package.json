@@ -1,6 +1,6 @@
 {
   "name": "dsh-hsh64",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "description": "Local context index for DeepSeek Harness: takes over compaction and encodes the compacted text into an on-disk index the agent can search, locate and extract from. 本地上下文索引：接管压缩，把原文编码进本机索引，可按词检索取回原句。",
   "keywords": [
     "dsh",
@@ -76,6 +76,7 @@
     "selfcheck": "npm run selfcheck:codec && npm run selfcheck:engine && npm run selfcheck:e2e && npm run selfcheck:doctor",
     "bench": "node scripts/bench-engines-v2.mjs",
     "selfcheck:doctor": "node scripts/selfcheck-doctor.mjs",
-    "smoke": "node scripts/smoke-host.mjs"
+    "smoke": "node scripts/smoke-host.mjs",
+    "selfcheck:host": "node scripts/smoke-host.mjs"
   }
 }
