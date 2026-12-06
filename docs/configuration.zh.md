@@ -21,6 +21,20 @@
 并在结果里说明有多少段因引擎不同被跳过。实测（3,700 字中文 + 8 组同义词）：
 轻量模式字面召回 100%、同义词召回 0%；语义模式字面 100%、同义词 75%。
 
+### 量化模型
+
+原生后端按这个顺序找模型：`model-int8-all.onnx`、`model-int8.onnx`、`model.onnx`。
+有 int8 就优先用。
+
+bge-small-zh 的动态量化结果：90.5 MB → 22.9 MB，CPU 快 1.85 倍，码漂移 52 位里约
+1.2 位，检索 recall@10 不变。4 倍压缩主要来自把 embedding 表（`Gather`）也压上 ——
+只压 `MatMul` 只有 1.7 倍，因为 embedding 表占了模型近一半。
+
+int8 与 fp32 的码有细微差别，所以它们是两个码空间：每个段记录自己的模型变体，
+检索绝不跨变体比较。
+
+生成方法：`python python/export_onnx.py --model <目录> --quantize`。
+
 ### 原生后端
 
 原生后端（`lib/native/`）把整条语义链路放进 Node：`Intl.Segmenter` 分词、

@@ -24,6 +24,21 @@ search only compares segments from the same engine and reports how many were ski
 3,700-character Chinese document with 8 synonym pairs: lightweight reaches 100% literal recall and 0%
 synonym recall; semantic reaches 100% literal and 75% synonym.
 
+### Quantised models
+
+The native backend looks for models in this order: `model-int8-all.onnx`,
+`model-int8.onnx`, `model.onnx`. Prefer int8 when available.
+
+Dynamic quantization on bge-small-zh: 90.5 MB -> 22.9 MB, 1.85x faster on CPU, drift of
+1.2 bits out of 52, retrieval recall@10 unchanged. The 4x comes from also quantising the
+embedding table (`Gather`); quantising `MatMul` alone only reaches 1.7x, because the
+embedding table is nearly half the model.
+
+Since int8 and fp32 codes differ slightly, they are separate code spaces: a segment
+records its model variant and search never compares across variants.
+
+To produce one: `python python/export_onnx.py --model <dir> --quantize`.
+
 ### Native backend
 
 The native backend (`lib/native/`) runs the whole semantic pipeline inside Node:

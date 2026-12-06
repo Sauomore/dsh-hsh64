@@ -1,6 +1,6 @@
 {
   "name": "dsh-hsh64",
-  "version": "1.2.0-beta.1",
+  "version": "1.3.0-beta.1",
   "description": "Local context index for DeepSeek Harness: takes over compaction and encodes the compacted text into an on-disk index the agent can search, locate and extract from. 本地上下文索引：接管压缩，把原文编码进本机索引，可按词检索取回原句。",
   "keywords": [
     "compaction",
@@ -84,7 +84,10 @@
     "integration:onnx": "node scripts/integration-onnx.mjs",
     "integration": "node scripts/integration-real.mjs",
     "selfcheck:native": "node scripts/selfcheck-native.mjs",
-    "verify:native": "node scripts/verify-native-math.mjs && node scripts/verify-native-tokenizer.mjs && node scripts/verify-native-e2e.mjs"
+    "verify:native": "node scripts/verify-native-math.mjs && node scripts/verify-native-tokenizer.mjs && node scripts/verify-native-e2e.mjs",
+    "eval:quant": "python scripts/eval_quantization.py",
+    "bench:quant": "python scripts/bench_quantization.py",
+    "selfcheck:codespace": "node scripts/selfcheck-codespace.mjs"
   },
   "optionalDependencies": {
     "@node-rs/jieba": "2.0.4",

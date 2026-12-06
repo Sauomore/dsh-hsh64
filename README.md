@@ -57,9 +57,16 @@ indexed keep working and are marked with the engine that produced them.
 |---|---|---|---|
 | Needs Python | **no** | yes | yes |
 | Runtime | `onnxruntime-node`, ~50 MB | `onnxruntime` + numpy/sklearn/jieba | torch stack, ~4.4 GB |
-| Model | `bge-small-zh`, 91 MB | same | `bge-large-zh`, 2.4 GB |
+| Model | `bge-small-zh`, 91 MB *(23 MB int8)* | same | `bge-large-zh`, 2.4 GB |
 | Cold start | 0.2 s | ~1 s + Python spawn | 20 s+ |
 | Synonym recall | yes | yes | yes |
+
+The native backend prefers an int8-quantised model when one is present
+(`model-int8-all.onnx`). Dynamic quantization takes bge-small from 90.5 MB to 22.9 MB,
+runs 1.85x faster on CPU, and left retrieval recall@10 unchanged in testing — see
+`scripts/eval_quantization.py` and `scripts/bench_quantization.py`. Measured drift from
+fp32 is 1.2 bits out of 52, so int8 and fp32 codes are separate code spaces and are
+never mixed in one search.
 
 The native backend runs the whole pipeline in Node: `Intl.Segmenter` for
 segmentation, a pure-JS WordPiece tokenizer, `onnxruntime-node` for inference, and a
@@ -244,9 +251,14 @@ n-gram 哈希进同样的 64 位结构，所以「找出用过这个词的那句
 |---|---|---|---|
 | 需要 Python | **不需要** | 需要 | 需要 |
 | 运行时 | `onnxruntime-node`，约 50 MB | `onnxruntime` + numpy/sklearn/jieba | torch 全家桶，约 4.4 GB |
-| 模型 | `bge-small-zh`，91 MB | 同左 | `bge-large-zh`，2.4 GB |
+| 模型 | `bge-small-zh`，91 MB *(int8 23 MB)* | 同左 | `bge-large-zh`，2.4 GB |
 | 冷启动 | 0.2 秒 | 约 1 秒 + 启动 Python | 20 秒以上 |
 | 同义词召回 | 有 | 有 | 有 |
+
+原生后端在模型目录里存在 int8 模型时优先用它（`model-int8-all.onnx`）。动态量化
+把 bge-small 从 90.5 MB 压到 22.9 MB，CPU 上快 1.85 倍，实测检索 recall@10 不变
+（见 `scripts/eval_quantization.py` 与 `scripts/bench_quantization.py`）。相对 fp32
+的码漂移是 52 位里约 1.2 位，所以 int8 与 fp32 被视为两个码空间，检索时绝不混用。
 
 原生后端把整条链路都放在 Node 里：`Intl.Segmenter` 分词、纯 JS 的 WordPiece
 分词器、`onnxruntime-node` 推理、纯 JS 的 PCA/ITQ 编码器。不启动子进程、不在
