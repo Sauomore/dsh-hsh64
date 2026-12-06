@@ -2,10 +2,12 @@
 
 **English** · [简体中文](#中文版)
 
-> **Beta (1.0.0-beta.1).** Everything a user needs works — install, encode, search, locate,
-> extract, and the panel — but the plugin has only existed for a few days and has not been
-> exercised by many people yet. Expect rough edges; please report them. Install with the
-> `beta` tag to try it: `npm i dsh-hsh64@beta`, or pin `dsh-hsh64@1.0.0-beta.1`.
+> Keep a long conversation's history searchable after compaction. The original text stays
+> on disk in a local index; only a one-line pointer stays in the conversation.
+>
+> **1.0.0.** Semantic search runs entirely in Node — no Python, no torch — from a 23 MB
+> model. If you only want literal matching, the zero-dependency engine works with nothing
+> installed at all.
 
 [![NPM Version](https://img.shields.io/npm/v/dsh-hsh64?logo=npm&label=npm)](https://www.npmjs.com/package/dsh-hsh64)
 [![NPM Downloads](https://img.shields.io/npm/d18m/dsh-hsh64?logo=npm&logoColor=red&label=downloads)](https://www.npmjs.com/package/dsh-hsh64)
@@ -208,9 +210,10 @@ MIT
 
 [English](#dsh-hsh64) · **简体中文**
 
-> **Beta（1.0.0-beta.1）** —— 用户需要的功能都已打通：安装、编码、检索、定位、取回、面板，
-> 但插件上线才几天，还没有经过足够多人的真实使用，可能有粗糙的地方，欢迎反馈。
-> 想试用请装 `beta` 标签：`npm i dsh-hsh64@beta`，或锁定 `dsh-hsh64@1.0.0-beta.1`。
+> 让长对话在被压缩之后仍然可检索。原文落在本机索引里，对话中只留一行指针。
+>
+> **1.0.0** —— 语义检索完全在 Node 里跑，不需要 Python、不需要 torch，模型 23 MB。
+> 只想要字面检索的话，零依赖引擎什么都不用装就能用。
 
 **让长对话压缩掉的内容还能找回来 —— DeepSeek Harness 的本地上下文索引插件。**
 

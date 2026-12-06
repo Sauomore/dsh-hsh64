@@ -1,7 +1,7 @@
 {
   "name": "dsh-hsh64",
-  "version": "1.3.0-beta.1",
-  "description": "Local context index for DeepSeek Harness: takes over compaction and encodes the compacted text into an on-disk index the agent can search, locate and extract from. 本地上下文索引：接管压缩，把原文编码进本机索引，可按词检索取回原句。",
+  "version": "1.0.0",
+  "description": "Keep a compacted conversation searchable: the original text is encoded into a local 64-bit word index on disk, only a pointer stays in context. Semantic search runs in Node (ONNX, 23 MB model) or falls back to a zero-dependency engine.",
   "keywords": [
     "compaction",
     "context",
@@ -29,7 +29,8 @@
     "docs",
     "cordis.patch.yml",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "dsh": {
     "bundle": {
@@ -62,9 +63,6 @@
     "url": "https://github.com/Sauomore/dsh-hsh64/issues"
   },
   "author": "Sauomore",
-  "publishConfig": {
-    "tag": "beta"
-  },
   "exports": {
     ".": {
       "default": "./lib/index.js"
@@ -87,7 +85,9 @@
     "verify:native": "node scripts/verify-native-math.mjs && node scripts/verify-native-tokenizer.mjs && node scripts/verify-native-e2e.mjs",
     "eval:quant": "python scripts/eval_quantization.py",
     "bench:quant": "python scripts/bench_quantization.py",
-    "selfcheck:codespace": "node scripts/selfcheck-codespace.mjs"
+    "selfcheck:codespace": "node scripts/selfcheck-codespace.mjs",
+    "prepublishOnly": "npm run selfcheck:codec && npm run selfcheck:engine && npm run selfcheck:codespace",
+    "verify:all": "npm run selfcheck && npm run selfcheck:native && npm run selfcheck:codespace && npm run verify:native"
   },
   "optionalDependencies": {
     "@node-rs/jieba": "2.0.4",

@@ -1,0 +1,69 @@
+# Changelog
+
+## 1.0.0
+
+The first release where the plugin works for everyone, out of the box.
+
+### What it does
+
+Long conversations lose their early history to compaction. This plugin encodes the
+shadowed text into a local 64-bit word index on disk and leaves one pointer line in the
+conversation. Retrieval happens in three steps — search returns candidate words, locate
+returns character offsets, extract returns the original sentences — so nothing large ever
+re-enters the context.
+
+### Three engines, picked automatically
+
+| Engine | Needs | Literal | Synonyms |
+|---|---|---|---|
+| Native (ONNX in Node) | `onnxruntime-node` + a 23 MB model | yes | yes |
+| Python (ONNX or torch) | Python 3.10+, packages, model | yes | yes |
+| Lightweight | nothing at all | yes | no |
+
+The lightweight engine hashes character n-grams into the same 64-bit layout, so the index
+format, search, locate and extract are shared. Each segment records the engine that
+produced it and search never compares across engines.
+
+### Highlights
+
+- **Zero-dependency mode.** Install the plugin and literal search works immediately.
+- **Semantic search without Python or torch.** `lib/native/` reimplements the whole
+  pipeline in Node: `Intl.Segmenter` segmentation, a pure-JS BERT WordPiece tokenizer,
+  `onnxruntime-node` inference, and a pure-JS PCA/ITQ projection. Verified bit-identical to
+  the Python implementation (30 words bare and post-processed, 20 tokenizer cases).
+- **23 MB model.** Dynamic int8 quantization of bge-small takes 90.5 MB to 22.9 MB, runs
+  1.85x faster on CPU, and leaves retrieval recall@10 unchanged.
+- **`/hsh-doctor`** reports what works, what is missing, and the next concrete step.
+- **Code spaces.** Engines and model variants produce different codes; segments are tagged
+  and never mixed.
+
+### Fixed
+
+- `/hsh-clear` used a hardcoded session id, so it reported success while leaving the real
+  index on disk.
+- Codec caches were a single file, so switching models projected embeddings through the
+  wrong basis — codes looked valid and retrieved nothing. Now keyed by dimension.
+- Config construction crashed the whole module when `schemastery` lacked `volatile()`.
+- `greedy_flip_optimize` relied on numpy's unstable sort, which cannot be reproduced
+  outside numpy; both sides now sort stably.
+- The doctor suggested installing things that were already working.
+
+### Verification
+
+208 assertions. Where a claim is checkable against an independent implementation, it is
+checked against one rather than eyeballed:
+
+| Suite | Assertions | What it covers |
+|---|---|---|
+| codec | 22 | 64-bit layout, stable absolute bytes |
+| engine | 22 | engine selection, graceful degradation |
+| e2e | 9 | store → search → locate → extract |
+| doctor | 10 | report content in broken and working environments |
+| native | 27 | backend assembly, Encoder integration |
+| codespace | 11 | engine + model-variant separation |
+| native math | 11 | PCA/ITQ **bit-identical** to the Python implementation |
+| tokenizer | 20 | token ids **identical** to HuggingFace, incl. emoji and truncation |
+| native e2e | 16 | full Node pipeline vs Python reference |
+| installed copy | 15 | the copy in `node_modules`, not the repository |
+| sidecar integration | 16 | real Python sidecar, real model, real retrieval |
+| host smoke | 29 | real host package versions, `apply()` registers all tools |
