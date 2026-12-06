@@ -69,7 +69,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if self.path == "/health":
             c = STATE["codec"]
-            self._send(200, {
+            payload = {
                 "ok": True,
                 "model": STATE["model"],
                 "codec_ready": c is not None,
@@ -77,7 +77,14 @@ class Handler(BaseHTTPRequestHandler):
                 "in_dim": c.get("in_dim") if c else None,
                 "explain": c.get("explain") if c else None,
                 "codec_path": str(STATE["codec_path"]) if STATE["codec_path"] else None,
-            })
+            }
+            # 嵌入后端信息：让 /hsh-doctor 能说清当前走 ONNX 还是 torch
+            try:
+                import hsh_codec
+                payload["embedder"] = hsh_codec.embedder_info()
+            except Exception as e:
+                payload["embedder"] = {"error": str(e)[:200]}
+            self._send(200, payload)
         else:
             self._send(404, {"ok": False, "error": "not found"})
 
@@ -155,6 +162,14 @@ class Handler(BaseHTTPRequestHandler):
         t0 = time.time()
         res = hsh_codec.build_segment_index(text, codec, pos_k=pos_k, iters=iters, postproc=pp)
         res["stats"]["total_s"] = round(time.time() - t0, 2)
+        # 把「这一段是谁编的」写进段统计：段索引要和编码器一起搬家，
+        # 否则换后端后旧段会被拿去和新查询比码距，结果全是噪声。
+        try:
+            be = (hsh_codec.embedder_info().get("backend") or "").lower()
+            res["stats"]["engine"] = "semantic" if be in ("onnx", "torch") else "lexical"
+            res["stats"]["embedder"] = be
+        except Exception:
+            pass
         self._send(200, {"ok": True, **res})
 
     # ---- 精排：CrossEncoder 打分 ----

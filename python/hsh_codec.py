@@ -219,33 +219,116 @@ def resolve_model(spec: str | None, allow_autodetect: bool = True) -> Path:
 
 _embedder = None
 _embedder_path = None
+_embedder_backend = None
 
 
-def get_embedder(spec: str | None = None):
-    """进程内单例；首次调用载入模型（冷启动 1–20 秒）。spec 可为空以自动选择。"""
-    global _embedder, _embedder_path
-    if _embedder is not None and (spec is None or _embedder_path is not None):
-        return _embedder
+def _backend_pref() -> str:
+    """后端偏好：auto（默认）/ onnx / torch。
+
+    auto  = 有 onnxruntime 且找到 model.onnx 就用 ONNX，否则退回 torch
+    onnx  = 强制 ONNX，失败则抛错（用于确认部署正确）
+    torch = 强制 sentence-transformers（保留给已有环境）
+    """
+    return (os.environ.get("DSH_HSH64_BACKEND", "auto") or "auto").strip().lower()
+
+
+def _load_onnx(spec: str | None):
+    """尝试走 ONNX 后端；返回 embedder 或 None（不可用时不抛）。"""
+    try:
+        import onnx_embedder  # 同目录模块
+    except Exception:
+        return None
+    if not onnx_embedder.onnx_available():
+        return None
+    path = None
+    try:
+        path = onnx_embedder.find_onnx_model(spec)
+    except Exception:
+        return None
+    if not path:
+        return None
+    return onnx_embedder.OnnxEmbedder(str(path))
+
+
+def _load_torch(spec: str | None):
+    """原有的 sentence-transformers 路径。"""
     from sentence_transformers import SentenceTransformer
     path = resolve_model(spec)
-    if _embedder is not None and _embedder_path == str(path):
-        return _embedder
-    t0 = time.time()
     # 有 GPU 用 GPU，没有就退回 CPU（避免无 CUDA 的机器直接崩）
     try:
         m = SentenceTransformer(str(path), device="cuda")
     except Exception:
         m = SentenceTransformer(str(path), device="cpu")
+    return m, path
+
+
+def get_embedder(spec: str | None = None):
+    """进程内单例；首次调用载入模型（冷启动 1–20 秒）。spec 可为空以自动选择。
+
+    后端选择：DSH_HSH64_BACKEND=auto（默认）| onnx | torch。
+    ONNX 后端只需要 onnxruntime + 一个 model.onnx，总体积约为 torch 路的 1/40。
+    """
+    global _embedder, _embedder_path, _embedder_backend
+    if _embedder is not None:
+        return _embedder
+
+    pref = _backend_pref()
+    t0 = time.time()
+    errs: list[str] = []
+
+    if pref in ("auto", "onnx"):
+        try:
+            m = _load_onnx(spec)
+            if m is not None:
+                _embedder = m
+                _embedder_path = str(getattr(m, "path", ""))
+                _embedder_backend = "onnx"
+                _embedder._hsh_dim = int(m.get_embedding_dimension())   # type: ignore[attr-defined]
+                _embedder._hsh_load_s = time.time() - t0                # type: ignore[attr-defined]
+                _embedder._hsh_path = _embedder_path                    # type: ignore[attr-defined]
+                return _embedder
+        except Exception as e:
+            errs.append(f"onnx: {e}")
+            if pref == "onnx":
+                raise RuntimeError(f"ONNX 后端加载失败：{e}") from e
+
+    if pref == "onnx":
+        raise RuntimeError(
+            "DSH_HSH64_BACKEND=onnx 但 ONNX 后端不可用："
+            "请确认已 pip install onnxruntime，且模型目录内含 model.onnx 与 tokenizer.json"
+        )
+
+    # ---- 退回 torch 路 ----
+    m, path = _load_torch(spec)
     try:
         dim = m.get_embedding_dimension()
     except Exception:
         dim = m.get_sentence_embedding_dimension()
     _embedder = m
     _embedder_path = str(path)
-    _embedder._hsh_dim = dim          # type: ignore[attr-defined]
+    _embedder_backend = "torch"
+    _embedder._hsh_dim = dim              # type: ignore[attr-defined]
     _embedder._hsh_load_s = time.time() - t0   # type: ignore[attr-defined]
-    _embedder._hsh_path = str(path)   # type: ignore[attr-defined]
+    _embedder._hsh_path = str(path)       # type: ignore[attr-defined]
     return _embedder
+
+
+def embedder_info() -> dict:
+    """当前嵌入后端信息（供 /health 与自检使用）。"""
+    info = {
+        "backend": _embedder_backend,
+        "preference": _backend_pref(),
+        "model_path": _embedder_path,
+    }
+    if _embedder is not None:
+        info["dim"] = getattr(_embedder, "_hsh_dim", None)
+        info["load_s"] = round(getattr(_embedder, "_hsh_load_s", 0.0), 2)
+    try:
+        import onnx_embedder
+        info["onnx"] = onnx_embedder.describe()
+    except Exception as e:
+        info["onnx"] = {"available": False, "reason": str(e)[:120]}
+    return info
 
 
 def embed(texts: list[str], batch: int = 256) -> np.ndarray:
@@ -299,13 +382,57 @@ def encode_bits(codec: dict, X: np.ndarray) -> np.ndarray:
 
 
 def ensure_codec(path: Path, vocab_path: Path, model: str | None = None) -> dict:
-    """首次调用时在 16k 词表上拟合并缓存；之后直接加载。"""
+    """首次调用时在词表上拟合并缓存；之后直接加载。
+
+    缓存按嵌入维度分文件（codec-d512.npz / codec-d1024.npz）。
+    编码器把 N 维嵌入投影到 52 位，模型一换维度就变；共用一个文件的话，
+    要么硬用旧投影算出无意义的码（索引看着正常、检索全错），要么每次切
+    后端都要重新拟合（16k 词表要几分钟）。分文件后两种后端可以共存，
+    切回去直接复用。
+    """
+    get_embedder()                       # 确保嵌入后端已载入，拿到真实维度
+    dim = _current_embedding_dim()
+    if not dim:
+        raise RuntimeError("无法确定嵌入维度：嵌入后端未就绪")
+    actual = path.with_name(f"{path.stem}-d{dim}{path.suffix}")
+
+    if actual.exists():
+        return load_codec(actual)
+
+    # 兼容旧版单文件缓存：维度一致就直接改名复用，省一次几分钟的拟合
     if path.exists():
-        return load_codec(path)
+        try:
+            legacy = load_codec(path)
+            if int(legacy.get("in_dim") or 0) == int(dim):
+                path.rename(actual)
+                return load_codec(actual)
+        except Exception:
+            pass
+
+    if not vocab_path.exists():
+        raise FileNotFoundError(
+            f"词表不存在：{vocab_path}。首次拟合编码器需要它（一行一词的中文词表）"
+        )
     words = [w.strip() for w in vocab_path.read_text(encoding="utf-8").splitlines() if w.strip()]
+    if len(words) < 100:
+        raise ValueError(f"词表只有 {len(words)} 个词，太少，无法拟合稳定的编码器")
     codec = fit_codec(embed(words))
-    save_codec(codec, path)
+    save_codec(codec, actual)
     return codec
+
+
+def _current_embedding_dim() -> int | None:
+    """当前嵌入后端的维度；未载入时不触发载入（避免只为探测就等模型）。"""
+    m = _embedder
+    if m is None:
+        return None
+    try:
+        return int(m.get_embedding_dimension())
+    except Exception:
+        try:
+            return int(m.get_sentence_embedding_dimension())
+        except Exception:
+            return None
 
 
 # ---------------------------------------------------------------- 分词（带字符偏移）

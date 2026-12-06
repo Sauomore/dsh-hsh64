@@ -24,6 +24,25 @@ search only compares segments from the same engine and reports how many were ski
 3,700-character Chinese document with 8 synonym pairs: lightweight reaches 100% literal recall and 0%
 synonym recall; semantic reaches 100% literal and 75% synonym.
 
+### Semantic backend
+
+`DSH_HSH64_BACKEND` chooses how embeddings are produced:
+
+| Value | Behaviour |
+|---|---|
+| `auto` (default) | Use ONNX when `onnxruntime` is importable and a model directory has `model.onnx`; otherwise fall back to torch |
+| `onnx` | Require ONNX; fails loudly instead of silently degrading |
+| `torch` | Require sentence-transformers |
+
+The ONNX path needs `pip install onnxruntime` plus `model.onnx` in the model directory
+(see `python/export_onnx.py`). It is roughly 40x smaller than the torch path and starts
+in under a second: 50 MB of runtime + a 91 MB model, against 4.4 GB + 2.4 GB.
+
+Codec caches are keyed by embedding dimension (`codec-d512.npz`, `codec-d1024.npz`), so
+switching backends neither invalidates the other cache nor forces a refit. This matters
+because the codec projects N-dimensional embeddings down to 52 bits - an old codec used
+with a different model would produce codes that look valid and search nothing.
+
 ## Persistence and layers
 
 Values resolve in this order (later wins):

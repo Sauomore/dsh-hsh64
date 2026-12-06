@@ -51,6 +51,31 @@ Measured on a 3,700-character Chinese document with 8 synonym pairs
 recognise synonyms. Install Python and a model and the plugin upgrades itself — segments already
 indexed keep working and are marked with the engine that produced them.
 
+### Two ways to run the semantic engine
+
+| | ONNX (recommended) | torch |
+|---|---|---|
+| Dependencies | `onnxruntime` (~50 MB) | torch + transformers + sentence-transformers (~4.4 GB) |
+| Model | `bge-small-zh`, 91 MB | `bge-large-zh`, 2.4 GB |
+| Cold start | 0.7 s | 20 s+ |
+| Fitting the codec | ~20 s | several minutes |
+
+Both produce the same 52-bit codes, so the index format does not change. Set
+`DSH_HSH64_BACKEND=onnx` to require ONNX, `torch` to require torch, or leave it at
+`auto` (the default) to prefer ONNX when both are available.
+
+Getting the ONNX model is a one-time export:
+
+```sh
+# from a model directory you already have
+python python/export_onnx.py --model /path/to/bge-small-zh-v1.5
+
+# or download and export in one step (hf-mirror by default)
+python python/export_onnx.py --download BAAI/bge-small-zh-v1.5
+```
+
+Then `pip install onnxruntime` and torch is no longer needed at all.
+
 ```sh
 /hsh-doctor                 # full environment report: what works, what is missing, what to do
 /hsh-engine                 # show the current engine and why
@@ -209,6 +234,30 @@ MIT
 数据来自 3,700 字中文文档 + 8 组同义词对（`scripts/bench-engines-v2.mjs`）。轻量模式把字符
 n-gram 哈希进同样的 64 位结构，所以「找出用过这个词的那句话」零配置就能用，只是不认同义词。
 装好 Python 和模型后插件会自动升级 —— 已建立的索引照常可用，并标记着当初由哪个引擎编码。
+
+### 语义引擎的两种跑法
+
+| | ONNX（推荐） | torch |
+|---|---|---|
+| 依赖 | `onnxruntime`（约 50 MB） | torch + transformers + sentence-transformers（约 4.4 GB） |
+| 模型 | `bge-small-zh`，91 MB | `bge-large-zh`，2.4 GB |
+| 冷启动 | 0.7 秒 | 20 秒以上 |
+| 拟合编码器 | 约 20 秒 | 几分钟 |
+
+两者产出的都是同样的 52 位码，索引格式不变。设 `DSH_HSH64_BACKEND=onnx`
+强制 ONNX、`torch` 强制 torch；不设（默认 `auto`）则两者都在时优先 ONNX。
+
+拿到 ONNX 模型只需要导出一次：
+
+```sh
+# 用本地已有的模型目录
+python python/export_onnx.py --model F:\hsh64_models\bge-small-zh-v1.5
+
+# 或者自动下载 + 导出（默认走 hf-mirror）
+python python/export_onnx.py --download BAAI/bge-small-zh-v1.5
+```
+
+然后 `pip install onnxruntime`，torch 就可以整个卸掉了。
 
 ```sh
 /hsh-doctor                 # 完整环境自检：哪些可用、缺什么、下一步做什么
