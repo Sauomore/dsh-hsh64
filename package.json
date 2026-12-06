@@ -25,8 +25,8 @@
   "files": [
     "lib",
     "data",
+    "docs/*.md",
     "python/*.py",
-    "docs",
     "cordis.patch.yml",
     "README.md",
     "LICENSE",

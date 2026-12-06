@@ -1,39 +1,21 @@
+![dsh-hsh64](https://raw.githubusercontent.com/Sauomore/dsh-hsh64/main/docs/social-preview.png)
+
 # dsh-hsh64
 
 **English** · [简体中文](#中文版)
 
-> Keep a long conversation's history searchable after compaction. The original text stays
-> on disk in a local index; only a one-line pointer stays in the conversation.
->
-> **1.0.0.** Semantic search runs entirely in Node — no Python, no torch — from a 23 MB
-> model. If you only want literal matching, the zero-dependency engine works with nothing
-> installed at all.
-
-[![NPM Version](https://img.shields.io/npm/v/dsh-hsh64?logo=npm&label=npm)](https://www.npmjs.com/package/dsh-hsh64)
-[![NPM Downloads](https://img.shields.io/npm/d18m/dsh-hsh64?logo=npm&logoColor=red&label=downloads)](https://www.npmjs.com/package/dsh-hsh64)
+[![npm version](https://img.shields.io/npm/v/dsh-hsh64?logo=npm&label=npm)](https://www.npmjs.com/package/dsh-hsh64)
+[![npm downloads](https://img.shields.io/npm/d18m/dsh-hsh64?logo=npm&logoColor=red&label=downloads)](https://www.npmjs.com/package/dsh-hsh64)
 [![GitHub stars](https://img.shields.io/github/stars/Sauomore/dsh-hsh64?style=social)](https://github.com/Sauomore/dsh-hsh64)
-[![License](https://img.shields.io/npm/l/dsh-hsh64)](LICENSE)
-[![dshfind](https://dshfind.com/api/badge/Sauomore/dsh-hsh64)](https://dshfind.com/en/plugins/Sauomore/dsh-hsh64?ref=badge)
+[![License](https://img.shields.io/github/license/Sauomore/dsh-hsh64)](LICENSE)
+[![dshfind](https://dshfind.com/api/badge/Sauomore/dsh-hsh64)](https://dshfind.com/en/plugins/Sauomore/dsh-hsh64)
 
-**Keep what compaction throws away — a local context index plugin for DeepSeek Harness.**
-
-**Listed in** — [dshfind](https://dshfind.com/en/plugins/Sauomore/dsh-hsh64) · Memory & Context.
-
-When a long conversation grows past the context budget, earlier history is compacted into a
-summary. The summary keeps the gist and loses the details: the exact wording, the numbers, the
-original sentence are gone.
-
-`dsh-hsh64` takes over compaction and, in the same pass, encodes the compacted original text into a
-local index. **The conversation gains one line of pointer text (~60 characters); the original
-stays on your disk.** When the agent needs detail, three tools walk back **by meaning**: search candidate words, locate the offset, extract the
-sentence.
-
-> A 1.5 KB Chinese passage becomes about 20 KB of `words.jsonl` on disk (112 bytes per word:
-> the code, its hex form, and the character offsets). The 64-bit codes alone would be ~8 bytes
-> per word. Either way the index never enters the conversation — the conversation gets a
-> pointer, the index stays on disk.
-
----
+> **Keep a long conversation's history searchable after compaction.** The original text
+> stays on disk in a local index; only a one-line pointer stays in the conversation.
+>
+> **1.0.1** — semantic search runs entirely in Node: no Python, no torch, from a 23 MB
+> model. If you only want literal matching, the zero-dependency engine needs nothing
+> installed at all. `npm i dsh-hsh64` is 0.5 MB.
 
 ## Two engines: semantic, or zero-dependency
 
@@ -223,6 +205,16 @@ MIT
 # 中文版
 
 [English](#dsh-hsh64) · **简体中文**
+
+[![npm 版本](https://img.shields.io/npm/v/dsh-hsh64?logo=npm&label=npm)](https://www.npmjs.com/package/dsh-hsh64)
+[![npm 下载](https://img.shields.io/npm/d18m/dsh-hsh64?logo=npm&logoColor=red&label=%E4%B8%8B%E8%BD%BD)](https://www.npmjs.com/package/dsh-hsh64)
+[![GitHub stars](https://img.shields.io/github/stars/Sauomore/dsh-hsh64?style=social)](https://github.com/Sauomore/dsh-hsh64)
+[![dshfind](https://dshfind.com/api/badge/Sauomore/dsh-hsh64)](https://dshfind.com/plugins/Sauomore/dsh-hsh64)
+
+> **让长对话在被压缩之后仍然可检索。** 原文落在本机索引里，对话中只留一行指针。
+>
+> **1.0.1** —— 语义检索完全在 Node 里跑：不需要 Python、不需要 torch，模型 23 MB。
+> 只想要字面检索的话，零依赖引擎什么都不用装就能用。`npm i dsh-hsh64` 只要 0.5 MB。
 
 > 让长对话在被压缩之后仍然可检索。原文落在本机索引里，对话中只留一行指针。
 >

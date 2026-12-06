@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1280px; height: 640px; overflow: hidden; }
+  body {
+    background: #0a0f15;
+    font-family: "Microsoft YaHei", "Segoe UI", -apple-system, sans-serif;
+    color: #e8eef6;
+    position: relative;
+  }
+  .glow {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(780px 460px at 8% 0%, rgba(45, 212, 191, .15), transparent 64%),
+      radial-gradient(700px 520px at 100% 100%, rgba(99, 132, 255, .13), transparent 68%);
+  }
+  .mesh {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(148, 178, 214, .04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 178, 214, .04) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .wrap {
+    position: relative; width: 1280px; height: 640px;
+    padding: 44px 60px 40px;
+    display: flex; gap: 34px;
+  }
+  /* ---------------- 左栏 ---------------- */
+  .left { width: 612px; display: flex; flex-direction: column; height: 100%; }
+  .brand { display: flex; align-items: center; height: 44px; }
+  .mark {
+    width: 42px; height: 40px; flex: none;
+    filter: drop-shadow(0 6px 16px rgba(45, 212, 191, .28));
+  }
+  .brand-text { margin-left: 13px; }
+  .brand-text .name {
+    font-family: "Cascadia Code", Consolas, ui-monospace, monospace;
+    font-size: 23px; font-weight: 700; line-height: 1.1; letter-spacing: -.2px;
+  }
+  .brand-text .kicker {
+    margin-top: 4px; font-size: 11px; line-height: 1.15; letter-spacing: 2px;
+    color: #6e819b; text-transform: uppercase;
+  }
+  h1 {
+    margin-top: 30px;
+    font-size: 46px; line-height: 1.22; font-weight: 700; letter-spacing: -.4px;
+  }
+  h1 em {
+    font-style: normal;
+    background: linear-gradient(96deg, #2dd4bf 6%, #60a5fa 58%, #a78bfa 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sub {
+    margin-top: 16px; width: 588px;
+    font-size: 15px; line-height: 1.72; color: #9aadc4;
+  }
+  .steps { margin-top: 26px; display: flex; flex-direction: column; gap: 13px; }
+  .step { display: flex; align-items: center; height: 26px; }
+  .step .n {
+    width: 22px; height: 22px; border-radius: 6px; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 11.5px; font-weight: 700; color: #06202b;
+    background: linear-gradient(150deg, #2dd4bf, #38bdf8);
+  }
+  .step .t { margin-left: 11px; font-size: 14px; font-weight: 650; color: #d7e5f4; width: 62px; flex: none; }
+  .step .d { font-size: 13px; color: #7f93aa; }
+  .step .d code {
+    font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; color: #6fd6c6;
+    background: rgba(45, 212, 191, .09); padding: 1px 5px; border-radius: 4px;
+  }
+  .stats { margin-top: auto; display: flex; gap: 38px; padding-top: 18px; }
+  .stat b {
+    display: block; font-family: "Cascadia Code", Consolas, ui-monospace, monospace;
+    font-size: 24px; font-weight: 700; line-height: 1.1; letter-spacing: -.3px; color: #eaf4ff;
+  }
+  .stat span { display: block; margin-top: 6px; font-size: 11.5px; line-height: 1.2; color: #687c95; }
+  .stat.hi b { color: #2dd4bf; }
+
+  /* ---------------- 右栏 ---------------- */
+  .right { flex: 1; display: flex; flex-direction: column; gap: 14px; padding-top: 26px; }
+  .panel {
+    border-radius: 15px; padding: 17px 19px 15px;
+    background: linear-gradient(180deg, rgba(19, 29, 42, .95), rgba(11, 18, 26, .97));
+    border: 1px solid rgba(96, 165, 250, .17);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(255, 255, 255, .035);
+  }
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 10.5px; color: #63778e; letter-spacing: 1.1px; margin-bottom: 13px;
+  }
+  .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #2dd4bf; margin-right: 6px; vertical-align: middle; }
+  .rows { display: flex; flex-direction: column; gap: 8px; }
+  .row { display: flex; align-items: center; height: 16px; }
+  .word { width: 56px; flex: none; text-align: right; padding-right: 11px; font-size: 12px; color: #8ba3bd; }
+  .bits {
+    font-family: "Cascadia Code", Consolas, ui-monospace, monospace;
+    font-size: 11.5px; letter-spacing: 1.05px; color: #35596a; white-space: nowrap;
+  }
+  .bits .on { color: #2dd4bf; }
+  .divider { margin: 13px 0 11px; height: 1px; background: linear-gradient(90deg, rgba(96, 165, 250, .24), rgba(96, 165, 250, 0)); }
+  .ptr { font-size: 11.5px; line-height: 1.55; color: #8fb0d2; }
+  .ptr code { font-family: "Cascadia Code", Consolas, monospace; font-size: 11px; color: #2dd4bf; }
+
+  .card {
+    border-radius: 13px; padding: 13px 16px;
+    background: rgba(15, 23, 34, .78);
+    border: 1px dashed rgba(96, 165, 250, .24);
+  }
+  .card .h { font-size: 10.5px; color: #63778e; letter-spacing: 1.1px; margin-bottom: 9px; }
+  .card .quote {
+    font-size: 11.5px; line-height: 1.6; color: #a9c1d9;
+    padding-left: 10px; border-left: 2px solid rgba(45, 212, 191, .5);
+  }
+  .card .quote b { color: #2dd4bf; font-weight: 600; }
+
+  /* 引擎卡片 */
+  .engines { border-style: solid; border-color: rgba(96, 165, 250, .16); background: rgba(13, 20, 30, .8); }
+  .eng { display: flex; align-items: center; height: 24px; font-size: 12px; }
+  .eng .nm { width: 92px; flex: none; color: #cddcec; }
+  .eng .cost { width: 92px; flex: none; font-family: "Cascadia Code", Consolas, monospace; font-size: 11.5px; color: #7fd3c4; }
+  .eng .desc { color: #71869e; font-size: 11.5px; }
+  .eng.dim .nm { color: #8c9fb5; }
+  .eng.dim .cost { color: #6b8098; }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="mesh"></div>
+
+  <div class="wrap">
+    <div class="left">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 64 60" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="h1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#5eead4"/><stop offset="52%" stop-color="#2dd4bf"/><stop offset="100%" stop-color="#22d3ee"/>
+            </linearGradient>
+            <linearGradient id="h2" x1="0" y1="0" x2="0.8" y2="1">
+              <stop offset="0%" stop-color="#93c5fd"/><stop offset="45%" stop-color="#3b82f6"/><stop offset="100%" stop-color="#4f46e5"/>
+            </linearGradient>
+            <linearGradient id="h3" x1="0" y1="0" x2="0.9" y2="1">
+              <stop offset="0%" stop-color="#c4b5fd"/><stop offset="48%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#ec4899"/>
+            </linearGradient>
+            <linearGradient id="hg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fff" stop-opacity=".42"/>
+              <stop offset="46%" stop-color="#fff" stop-opacity=".06"/>
+              <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="60" height="19" rx="9.5" fill="url(#h1)"/>
+          <rect x="2" y="2" width="60" height="19" rx="9.5" fill="url(#hg)"/>
+          <rect x="2" y="26" width="28" height="32" rx="9" fill="url(#h2)"/>
+          <rect x="2" y="26" width="28" height="32" rx="9" fill="url(#hg)"/>
+          <rect x="34" y="26" width="28" height="32" rx="9" fill="url(#h3)"/>
+          <rect x="34" y="26" width="28" height="32" rx="9" fill="url(#hg)"/>
+        </svg>
+        <div class="brand-text">
+          <div class="name">dsh-hsh64</div>
+          <div class="kicker">DeepSeek Harness · 上下文管家</div>
+        </div>
+      </div>
+
+      <h1>压缩之后<br><em>历史仍然找得回来</em></h1>
+
+      <p class="sub">
+        长对话被挤掉的前文，编码成本机的 64 位词指纹索引。对话里只留一行指针，
+        需要细节时按索引把原句取回来。
+      </p>
+
+      <div class="steps">
+        <div class="step"><span class="n">1</span><span class="t">整理</span><span class="d">压缩时把原文写进本机索引，对话里只留指针</span></div>
+        <div class="step"><span class="n">2</span><span class="t">查找</span><span class="d">只返回候选词，不读原文，不额外调用模型</span></div>
+        <div class="step"><span class="n">3</span><span class="t">取回</span><span class="d">按字符偏移截取原句 — <code>hsh_locate</code> <code>hsh_extract</code></span></div>
+      </div>
+
+      <div class="stats">
+        <div class="stat hi"><b>0.5 MB</b><span>安装体积</span></div>
+        <div class="stat"><b>23 MB</b><span>语义模型</span></div>
+        <div class="stat"><b>0</b><span>需要 Python</span></div>
+        <div class="stat"><b>64 bit</b><span>词指纹</span></div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="panel">
+        <div class="panel-head">
+          <span><span class="dot"></span>本地词指纹索引</span>
+          <span>SIM · 52 BIT</span>
+        </div>
+        <div class="rows">
+          <div class="row"><span class="word">传承</span><span class="bits"><span class="on">11</span>0<span class="on">1</span>001<span class="on">11</span>0<span class="on">1</span>00110<span class="on">1</span>0<span class="on">11</span>001<span class="on">11</span>0<span class="on">1</span>001<span class="on">1</span>10</span></div>
+          <div class="row"><span class="word">手工艺</span><span class="bits"><span class="on">1</span>0<span class="on">11</span>010<span class="on">1</span>10<span class="on">1</span>00<span class="on">11</span>0<span class="on">1</span>0<span class="on">1</span>101<span class="on">1</span>001<span class="on">11</span>0<span class="on">1</span>1</span></div>
+          <div class="row"><span class="word">师父</span><span class="bits">0<span class="on">11</span>0<span class="on">1</span>001<span class="on">11</span>0<span class="on">1</span>1100<span class="on">11</span>0<span class="on">1</span>001<span class="on">11</span>010<span class="on">1</span>1</span></div>
+          <div class="row"><span class="word">片段</span><span class="bits"><span class="on">11</span>0<span class="on">1</span>0<span class="on">11</span>00110<span class="on">1</span>0<span class="on">11</span>0<span class="on">1</span>10<span class="on">11</span>001<span class="on">1</span>0<span class="on">11</span>0</span></div>
+          <div class="row"><span class="word">压缩</span><span class="bits"><span class="on">1</span>0<span class="on">11</span>0100<span class="on">11</span>0<span class="on">1</span>00<span class="on">1</span>101<span class="on">11</span>0<span class="on">1</span>001<span class="on">1</span>0<span class="on">11</span>01</span></div>
+        </div>
+        <div class="divider"></div>
+        <div class="ptr">检索 <code>传承</code> → 候选词 → <code>hsh_locate</code> 定位 → <code>hsh_extract</code> 取原句</div>
+      </div>
+
+      <div class="card">
+        <div class="h">对话里实际留下的内容 · 只有一行指针</div>
+        <div class="quote">
+          本段已写入本地索引（<b>103 词 / 1.2k 字</b>）。需要细节时用
+          <b>hsh_search</b> 检索关键词，再按偏移取回原句。
+        </div>
+      </div>
+
+      <div class="card engines">
+        <div class="h">三种引擎 · 自动选择</div>
+        <div class="eng"><span class="nm">轻量</span><span class="cost">0 依赖</span><span class="desc">装完即用，按词检索原始文本</span></div>
+        <div class="eng"><span class="nm">原生 ONNX</span><span class="cost">23 MB</span><span class="desc">能认同义词，不需要 Python</span></div>
+        <div class="eng dim"><span class="nm">Python</span><span class="cost">可选</span><span class="desc">已有 Python 环境时继续沿用</span></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
