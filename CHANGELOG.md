@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.2
+
+Visual identity, because a plugin with no image reads like a script.
+
+- **Logo** (`docs/logo.svg`): the icon shape from the sketch — one bar over two cells —
+  filled with three gradients and a gloss layer. Holds up on light and dark backgrounds
+  and stays legible down to 22 px.
+- **Header image** (`docs/social-preview.png`, 2560x1280 @2x): it explains rather than
+  decorates — the three retrieval steps on the left, a fingerprint index on the right, an
+  example of the one-line pointer that actually stays in the conversation, and the three
+  engines with their costs. Built as HTML and rendered headless, so it can be regenerated
+  when the numbers change.
+- **README top** now follows the shape other plugin repos use: header image, title,
+  language switch, then npm version / downloads / stars / license / dshfind badges.
+- Images stay out of the npm package (the README references `raw.githubusercontent`), so
+  the install stays 0.5 MB.
+
+No behaviour changes.
+
 ## 1.0.1
 
 Installing the plugin was pulling 315 MB of things nobody asked for.

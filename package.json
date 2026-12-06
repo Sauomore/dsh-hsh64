@@ -1,6 +1,6 @@
 {
   "name": "dsh-hsh64",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Keep a compacted conversation searchable: the original text is encoded into a local 64-bit word index on disk, only a pointer stays in context. Semantic search runs in Node (ONNX, 23 MB model) or falls back to a zero-dependency engine.",
   "keywords": [
     "compaction",
