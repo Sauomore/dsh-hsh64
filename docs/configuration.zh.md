@@ -21,6 +21,19 @@
 并在结果里说明有多少段因引擎不同被跳过。实测（3,700 字中文 + 8 组同义词）：
 轻量模式字面召回 100%、同义词召回 0%；语义模式字面 100%、同义词 75%。
 
+### 原生后端
+
+原生后端（`lib/native/`）把整条语义链路放进 Node：`Intl.Segmenter` 分词、
+纯 JS 的 BERT WordPiece、`onnxruntime-node` 推理，以及纯 JS 的 PCA/ITQ 投影
+（与 Python 实现逐位一致）。
+
+可用时它优先于 Python 路径。需要可选依赖 `onnxruntime-node`，以及一个含
+`model.onnx` 与 `tokenizer.json` 的模型目录。编码器预拟合在
+`data/codec-bge-small-d512.json`，所以不需要 Python 来做引导。
+
+原生、Python 语义、轻量三种引擎是独立码空间。每段记录自己的引擎，检索只在
+同一码空间内比较。
+
 ### 语义后端
 
 `DSH_HSH64_BACKEND` 决定嵌入向量怎么算：

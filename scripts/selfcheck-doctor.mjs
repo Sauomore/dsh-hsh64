@@ -56,7 +56,7 @@ const r2 = await runDoctor({
 })
 console.log('\n' + r2.text.split('\n').map((l) => '    ' + l).join('\n'))
 
-check('识别出语义模式', /语义模式/.test(r2.text))
+check('识别出语义模式', /语义（能认同义词）/.test(r2.text))
 check('Python 路径可见', r2.text.includes('F:\\python311\\python.exe'))
 const depCheck = r2.data.checks.find((c) => c.label === '依赖')
 check('依赖检查有结论', !!depCheck, depCheck ? depCheck.value : '')

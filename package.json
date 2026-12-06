@@ -1,6 +1,6 @@
 {
   "name": "dsh-hsh64",
-  "version": "1.1.0-beta.1",
+  "version": "1.2.0-beta.1",
   "description": "Local context index for DeepSeek Harness: takes over compaction and encodes the compacted text into an on-disk index the agent can search, locate and extract from. 本地上下文索引：接管压缩，把原文编码进本机索引，可按词检索取回原句。",
   "keywords": [
     "compaction",
@@ -24,6 +24,7 @@
   },
   "files": [
     "lib",
+    "data",
     "python/*.py",
     "docs",
     "cordis.patch.yml",
@@ -41,10 +42,10 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "*",
-    "@deepseek-ai/dsh-tools": "*",
     "@deepseek-ai/dsh-commands": "*",
     "@deepseek-ai/dsh-compaction": "*",
-    "@deepseek-ai/dsh-compaction-basic": "*"
+    "@deepseek-ai/dsh-compaction-basic": "*",
+    "@deepseek-ai/dsh-tools": "*"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-compaction-basic": {
@@ -81,6 +82,17 @@
     "smoke": "node scripts/smoke-host.mjs",
     "selfcheck:host": "node scripts/smoke-host.mjs",
     "integration:onnx": "node scripts/integration-onnx.mjs",
-    "integration": "node scripts/integration-real.mjs"
+    "integration": "node scripts/integration-real.mjs",
+    "selfcheck:native": "node scripts/selfcheck-native.mjs",
+    "verify:native": "node scripts/verify-native-math.mjs && node scripts/verify-native-tokenizer.mjs && node scripts/verify-native-e2e.mjs"
+  },
+  "optionalDependencies": {
+    "@node-rs/jieba": "2.0.4",
+    "onnxruntime-node": "^1.31.1"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "onnxruntime-node"
+    ]
   }
 }

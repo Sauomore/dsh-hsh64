@@ -51,30 +51,33 @@ Measured on a 3,700-character Chinese document with 8 synonym pairs
 recognise synonyms. Install Python and a model and the plugin upgrades itself — segments already
 indexed keep working and are marked with the engine that produced them.
 
-### Two ways to run the semantic engine
+### Three ways to run the semantic engine
 
-| | ONNX (recommended) | torch |
-|---|---|---|
-| Dependencies | `onnxruntime` (~50 MB) | torch + transformers + sentence-transformers (~4.4 GB) |
-| Model | `bge-small-zh`, 91 MB | `bge-large-zh`, 2.4 GB |
-| Cold start | 0.7 s | 20 s+ |
-| Fitting the codec | ~20 s | several minutes |
+| | Native (best) | ONNX via Python | torch |
+|---|---|---|---|
+| Needs Python | **no** | yes | yes |
+| Runtime | `onnxruntime-node`, ~50 MB | `onnxruntime` + numpy/sklearn/jieba | torch stack, ~4.4 GB |
+| Model | `bge-small-zh`, 91 MB | same | `bge-large-zh`, 2.4 GB |
+| Cold start | 0.2 s | ~1 s + Python spawn | 20 s+ |
+| Synonym recall | yes | yes | yes |
 
-Both produce the same 52-bit codes, so the index format does not change. Set
-`DSH_HSH64_BACKEND=onnx` to require ONNX, `torch` to require torch, or leave it at
-`auto` (the default) to prefer ONNX when both are available.
-
-Getting the ONNX model is a one-time export:
+The native backend runs the whole pipeline in Node: `Intl.Segmenter` for
+segmentation, a pure-JS WordPiece tokenizer, `onnxruntime-node` for inference, and a
+pure-JS port of the PCA/ITQ codec. Nothing is spawned, nothing is downloaded at
+runtime, and a pre-fitted codec ships in `data/` so no Python is needed even once.
 
 ```sh
-# from a model directory you already have
-python python/export_onnx.py --model /path/to/bge-small-zh-v1.5
-
-# or download and export in one step (hf-mirror by default)
-python python/export_onnx.py --download BAAI/bge-small-zh-v1.5
+npm i onnxruntime-node
+# then point the plugin at a model directory containing model.onnx + tokenizer.json
+python python/export_onnx.py --download BAAI/bge-small-zh-v1.5   # one-time, needs torch
 ```
 
-Then `pip install onnxruntime` and torch is no longer needed at all.
+Codes from the three backends are not interchangeable — each backend is its own code
+space and every segment records which one produced it. Search only compares segments
+from the same backend and reports how many were skipped.
+
+If you already have the Python path working and prefer it, set
+`DSH_HSH64_BACKEND=onnx` (or `torch`) to stop the native backend from taking over.
 
 ```sh
 /hsh-doctor                 # full environment report: what works, what is missing, what to do
@@ -235,29 +238,31 @@ MIT
 n-gram 哈希进同样的 64 位结构，所以「找出用过这个词的那句话」零配置就能用，只是不认同义词。
 装好 Python 和模型后插件会自动升级 —— 已建立的索引照常可用，并标记着当初由哪个引擎编码。
 
-### 语义引擎的两种跑法
+### 语义引擎的三种跑法
 
-| | ONNX（推荐） | torch |
-|---|---|---|
-| 依赖 | `onnxruntime`（约 50 MB） | torch + transformers + sentence-transformers（约 4.4 GB） |
-| 模型 | `bge-small-zh`，91 MB | `bge-large-zh`，2.4 GB |
-| 冷启动 | 0.7 秒 | 20 秒以上 |
-| 拟合编码器 | 约 20 秒 | 几分钟 |
+| | 原生（首选） | ONNX（经 Python） | torch |
+|---|---|---|---|
+| 需要 Python | **不需要** | 需要 | 需要 |
+| 运行时 | `onnxruntime-node`，约 50 MB | `onnxruntime` + numpy/sklearn/jieba | torch 全家桶，约 4.4 GB |
+| 模型 | `bge-small-zh`，91 MB | 同左 | `bge-large-zh`，2.4 GB |
+| 冷启动 | 0.2 秒 | 约 1 秒 + 启动 Python | 20 秒以上 |
+| 同义词召回 | 有 | 有 | 有 |
 
-两者产出的都是同样的 52 位码，索引格式不变。设 `DSH_HSH64_BACKEND=onnx`
-强制 ONNX、`torch` 强制 torch；不设（默认 `auto`）则两者都在时优先 ONNX。
-
-拿到 ONNX 模型只需要导出一次：
+原生后端把整条链路都放在 Node 里：`Intl.Segmenter` 分词、纯 JS 的 WordPiece
+分词器、`onnxruntime-node` 推理、纯 JS 的 PCA/ITQ 编码器。不启动子进程、不在
+运行时下载任何东西，编码器已预拟合放在 `data/` 里 —— 连一次 Python 都不需要。
 
 ```sh
-# 用本地已有的模型目录
-python python/export_onnx.py --model F:\hsh64_models\bge-small-zh-v1.5
-
-# 或者自动下载 + 导出（默认走 hf-mirror）
-python python/export_onnx.py --download BAAI/bge-small-zh-v1.5
+npm i onnxruntime-node
+# 再把插件指向一个含 model.onnx + tokenizer.json 的模型目录
+python python/export_onnx.py --download BAAI/bge-small-zh-v1.5   # 一次性，需要 torch
 ```
 
-然后 `pip install onnxruntime`，torch 就可以整个卸掉了。
+三种后端产出的码不可互换 —— 各自是独立码空间，每段都会记录来源；检索只比对
+同一后端的段，并说明跳过了多少段。
+
+已有 Python 环境、想继续用它：设 `DSH_HSH64_BACKEND=onnx`（或 `torch`）
+即可让原生后端不接管。
 
 ```sh
 /hsh-doctor                 # 完整环境自检：哪些可用、缺什么、下一步做什么

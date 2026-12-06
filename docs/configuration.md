@@ -24,6 +24,21 @@ search only compares segments from the same engine and reports how many were ski
 3,700-character Chinese document with 8 synonym pairs: lightweight reaches 100% literal recall and 0%
 synonym recall; semantic reaches 100% literal and 75% synonym.
 
+### Native backend
+
+The native backend (`lib/native/`) runs the whole semantic pipeline inside Node:
+`Intl.Segmenter` for segmentation, a pure-JS BERT WordPiece tokenizer,
+`onnxruntime-node` for inference, and a pure-JS port of the PCA/ITQ projection that
+is bit-identical to the Python implementation.
+
+It takes precedence over the Python path when available. Requirements: the optional
+dependency `onnxruntime-node` plus a model directory containing `model.onnx` and
+`tokenizer.json`. A pre-fitted codec ships in `data/codec-bge-small-d512.json`, so no
+Python is needed to bootstrap.
+
+Native, Python-semantic and lightweight engines are separate code spaces. Segments
+record their engine and search only compares within one space.
+
 ### Semantic backend
 
 `DSH_HSH64_BACKEND` chooses how embeddings are produced:

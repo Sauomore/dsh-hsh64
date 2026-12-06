@@ -84,12 +84,12 @@ def build_recall_weight_matrix(
 
     s = sim.copy()
     np.fill_diagonal(s, -np.inf)
-    pos_idx = np.argsort(-s, axis=1)[:, :pos_k]          # P_i⁺
+    pos_idx = np.argsort(-s, axis=1, kind="stable")[:, :pos_k]          # P_i⁺
 
     d = hamming_matrix(bits)
     np.fill_diagonal(d, 1e9)
     pool_k = min(max(k * 3, pos_k * 2), n - 1)
-    ham_order = np.argsort(d, axis=1)[:, :pool_k]
+    ham_order = np.argsort(d, axis=1, kind="stable")[:, :pool_k]
 
     pos_mask = np.zeros((n, n), dtype=bool)
     rows = np.arange(n)[:, None]
@@ -190,7 +190,7 @@ def greedy_flip_optimize(
             flipped_rows.add(i)
 
         if verbose or callback:
-            pos_idx = np.argsort(-sim, axis=1)[:, 1 : pos_k + 1]
+            pos_idx = np.argsort(-sim, axis=1, kind="stable")[:, 1 : pos_k + 1]
             rec = recall_at_k_from_ranking(pos_idx, hamming_matrix(c), k)
             obj = objective(c, w)
             if verbose:
