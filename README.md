@@ -75,11 +75,25 @@ segmentation, a pure-JS WordPiece tokenizer, `onnxruntime-node` for inference, a
 pure-JS port of the PCA/ITQ codec. Nothing is spawned, nothing is downloaded at
 runtime, and a pre-fitted codec ships in `data/` so no Python is needed even once.
 
+Semantic search is optional and installed separately, so that people who only want
+literal matching do not pay for it:
+
+| What | Size | Needed for |
+|---|---|---|
+| the plugin | **0.5 MB** | always |
+| `onnxruntime-node` | ~300 MB on disk (one platform is ~65 MB of it) | semantic |
+| the model | 23 MB (int8) | semantic |
+
 ```sh
+# in your profile directory, next to the plugin
 npm i onnxruntime-node
-# then point the plugin at a model directory containing model.onnx + tokenizer.json
-python python/export_onnx.py --download BAAI/bge-small-zh-v1.5   # one-time, needs torch
+
+# then point the plugin at a directory containing model.onnx + tokenizer.json
+python python/export_onnx.py --download BAAI/bge-small-zh-v1.5 --quantize
 ```
+
+The model is looked up in `F:\hsh64_models`, `~/.dsh/hsh64/models`, or whatever
+`DSH_HSH64_MODEL_DIRS` points at.
 
 Codes from the three backends are not interchangeable — each backend is its own code
 space and every segment records which one produced it. Search only compares segments
@@ -267,11 +281,24 @@ n-gram 哈希进同样的 64 位结构，所以「找出用过这个词的那句
 分词器、`onnxruntime-node` 推理、纯 JS 的 PCA/ITQ 编码器。不启动子进程、不在
 运行时下载任何东西，编码器已预拟合放在 `data/` 里 —— 连一次 Python 都不需要。
 
+语义检索是可选、单独安装的 —— 只想要字面检索的人不必为它付体积：
+
+| 内容 | 体积 | 用途 |
+|---|---|---|
+| 插件本体 | **0.5 MB** | 必需 |
+| `onnxruntime-node` | 磁盘约 300 MB（单平台约 65 MB） | 语义 |
+| 模型 | 23 MB（int8） | 语义 |
+
 ```sh
+# 在 profile 目录里（和插件同级）
 npm i onnxruntime-node
-# 再把插件指向一个含 model.onnx + tokenizer.json 的模型目录
-python python/export_onnx.py --download BAAI/bge-small-zh-v1.5   # 一次性，需要 torch
+
+# 再把插件指向一个含 model.onnx + tokenizer.json 的目录
+python python/export_onnx.py --download BAAI/bge-small-zh-v1.5 --quantize
 ```
+
+模型目录会自动在 `F:\hsh64_models`、`~/.dsh/hsh64/models` 或
+`DSH_HSH64_MODEL_DIRS` 指定的位置查找。
 
 三种后端产出的码不可互换 —— 各自是独立码空间，每段都会记录来源；检索只比对
 同一后端的段，并说明跳过了多少段。

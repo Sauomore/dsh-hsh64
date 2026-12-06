@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.0.1
+
+Installing the plugin was pulling 315 MB of things nobody asked for.
+
+Measured in a clean directory with `npm i dsh-hsh64`: 315 MB total, of which 293 MB was
+`onnxruntime-node` (declared as an optional dependency, and npm installs those by
+default), 12 MB was `@node-rs/jieba` (declared during an experiment and never imported
+anywhere), and the rest was peer dependencies that the host already provides.
+
+`npm i dsh-hsh64` is now **0.5 MB** and takes 1.5 seconds. Three changes:
+
+- `onnxruntime-node` is no longer an optional dependency. Semantic search is opt-in: run
+  `npm i onnxruntime-node` in the profile directory. Somebody who only wants literal
+  matching never pays 300 MB for it.
+- `@node-rs/jieba` is gone. The native engine uses `Intl.Segmenter`; nothing imported it.
+- The `@deepseek-ai/*` peer dependencies are marked optional, so npm stops trying to
+  install host-provided packages from the registry.
+
+When the runtime is missing, the backend now says so with the command to fix it instead of
+just "not available".
+
+Verified on the clean install: the 0.5 MB copy encodes and queries with the zero-dependency
+engine, reports the missing runtime gracefully rather than throwing at load time, ships the
+pre-fitted codec, and every module imports.
+
 ## 1.0.0
 
 The first release where the plugin works for everyone, out of the box.
