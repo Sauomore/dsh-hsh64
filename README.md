@@ -202,6 +202,11 @@ MIT
 
 ---
 
+
+---
+
+This repository is listed on [DSH Plugin](https://dsh-plugin.org/), which is authorized to index this repository and display the plugin there.
+
 # 中文版
 
 [English](#dsh-hsh64) · **简体中文**
@@ -409,3 +414,9 @@ MIT
 ---
 
 <sub>↑ [English](#dsh-hsh64) · [回到顶部](#dsh-hsh64)</sub>
+
+---
+
+## 收录声明
+
+本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
