@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.3
+
+The settings panel was seven rows in implementation order. Reorganised around what people
+actually change.
+
+- **Four groups instead of one list.** 插件行为 / 编码引擎 / 检索质量 / 精排 — each with a
+  one-line note about what the group decides, so a setting did not have to be understood in
+  isolation.
+- **Rerank settings only appear when rerank is on.** The model directory and the keep-count
+  are two rows that do nothing until the switch above them is flipped; showing them
+  permanently made the panel look longer than it is.
+- **No more layout jitter.** The "保存中" indicator used to appear and disappear inside the
+  control column, shifting every row sideways on each save. It now occupies a fixed 52 px
+  slot whether or not it is showing.
+- **The model-directory field no longer eats the row.** It was 420 px wide with the label
+  squeezed beside it; capped at 280 px.
+- **Diagnostics are folded away.** The remote-injection log and probe dump used to render
+  inline in the advanced section, where it read as a warning to anyone not debugging. Now
+  behind a collapsed "诊断信息" toggle.
+
+No behaviour changes: same settings, same keys, same save path. 163 assertions still pass.
+
 ## 1.0.2
 
 Visual identity, because a plugin with no image reads like a script.
