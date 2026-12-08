@@ -11,9 +11,14 @@ injection inside indexed text was therefore enough to point extraction at anothe
 reading another conversation's shadowed original, or any reachable `<dir>/text.txt`. The
 write side had the same shape: `hsh_index`'s `label` went straight into a directory name.
 
-- `lib/store.js`: `assertSafeId()` — ids must match `^[A-Za-z0-9._-]{1,128}$` and must not
-  be `.` or `..`; `childPath()` additionally resolves the result and requires it to stay
-  inside the session directory (defence in depth, in case the charset is ever relaxed).
+- `lib/store.js`: `assertSafeId()` rejects path separators, control characters including
+  NUL, drive prefixes, `.`/`..`, trailing dots or spaces, and ids over 128 chars. It
+  deliberately does **not** reject non-ASCII: indexes already on disk contain ids like
+  `news-传承-mx88q38j`, and the first version of this fix used an ASCII whitelist, which made
+  those segments unreadable while `loadAll` skipped them silently - a quieter failure than
+  the bug itself. Found by loading the real index in the running profile, not by the tests.
+- `lib/store.js`: `childPath()` resolves the result and requires it to stay inside the
+  session directory (defence in depth, in case the character rules are ever relaxed).
 - `lib/store.js`: `loadSegment()` now requires a `manifest.json` whose `sessionId` and
   `segmentId` match the request. A segment id from another session is rejected even if it
   exists on disk.
@@ -22,12 +27,16 @@ write side had the same shape: `hsh_index`'s `label` went straight into a direct
 - `lib/index.js`: `hsh_extract` turns a rejected segment into an actionable message
   ("run hsh_search then hsh_locate first") instead of leaking a raw ENOENT.
 
-New suite `scripts/verify-path-safety.mjs`, 36 assertions: `..`, `..\\`, absolute paths,
-`/`, `\`, NUL bytes, `.`, empty, 200-char ids, cross-session reads, forged manifests,
-missing manifests, and the write side — plus checks that legitimate ids still load.
-Wired into `verify:all` and `prepublishOnly`.
+New suite `scripts/verify-path-safety.mjs`, 47 assertions: dot segments, absolute paths,
+both separators, drive prefixes, NUL, trailing dot or space, empty and 200-char ids,
+cross-session reads, forged manifests, missing manifests, and the write side - plus 7
+assertions that non-ASCII ids still load, because getting that wrong is how this fix first
+shipped broken. Wired into `verify:all` and `prepublishOnly`.
 
-Total assertions: 163 → 199.
+Checked against the real index in the running profile as well: 5 segments across 2 sessions,
+including the two Chinese-id segments the first attempt had hidden, all load.
+
+Total assertions: 163 → 210.
 
 ## 1.0.3
 
