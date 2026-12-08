@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.0.4
+
+**Security fix.** Segment ids were joined into file paths without validation, so a segment
+id containing `..` or an absolute path could read outside the session's index directory.
+Reported by @polang233 in `polang233/dsh-plugin-index#1021`.
+
+The `segment` argument to `hsh_extract` is chosen by the model, not by the user. A prompt
+injection inside indexed text was therefore enough to point extraction at another path —
+reading another conversation's shadowed original, or any reachable `<dir>/text.txt`. The
+write side had the same shape: `hsh_index`'s `label` went straight into a directory name.
+
+- `lib/store.js`: `assertSafeId()` — ids must match `^[A-Za-z0-9._-]{1,128}$` and must not
+  be `.` or `..`; `childPath()` additionally resolves the result and requires it to stay
+  inside the session directory (defence in depth, in case the charset is ever relaxed).
+- `lib/store.js`: `loadSegment()` now requires a `manifest.json` whose `sessionId` and
+  `segmentId` match the request. A segment id from another session is rejected even if it
+  exists on disk.
+- `lib/index.js`: `hsh_index` strips anything outside the safe charset from `label` before
+  building the segment id.
+- `lib/index.js`: `hsh_extract` turns a rejected segment into an actionable message
+  ("run hsh_search then hsh_locate first") instead of leaking a raw ENOENT.
+
+New suite `scripts/verify-path-safety.mjs`, 36 assertions: `..`, `..\\`, absolute paths,
+`/`, `\`, NUL bytes, `.`, empty, 200-char ids, cross-session reads, forged manifests,
+missing manifests, and the write side — plus checks that legitimate ids still load.
+Wired into `verify:all` and `prepublishOnly`.
+
+Total assertions: 163 → 199.
+
 ## 1.0.3
 
 The settings panel was seven rows in implementation order. Reorganised around what people

@@ -1,6 +1,6 @@
 {
   "name": "dsh-hsh64",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Keep a compacted conversation searchable: the original text is encoded into a local 64-bit word index on disk, only a pointer stays in context. Semantic search runs in Node (ONNX, 23 MB model) or falls back to a zero-dependency engine.",
   "keywords": [
     "compaction",
@@ -98,7 +98,8 @@
     "eval:quant": "python scripts/eval_quantization.py",
     "bench:quant": "python scripts/bench_quantization.py",
     "selfcheck:codespace": "node scripts/selfcheck-codespace.mjs",
-    "prepublishOnly": "npm run selfcheck:codec && npm run selfcheck:engine && npm run selfcheck:codespace",
-    "verify:all": "npm run selfcheck && npm run selfcheck:native && npm run selfcheck:codespace && npm run verify:native"
+    "prepublishOnly": "npm run selfcheck:codec && npm run selfcheck:engine && npm run selfcheck:codespace && npm run selfcheck:security",
+    "verify:all": "npm run selfcheck && npm run selfcheck:native && npm run selfcheck:codespace && npm run verify:native && npm run selfcheck:security",
+    "selfcheck:security": "node scripts/verify-path-safety.mjs"
   }
 }
