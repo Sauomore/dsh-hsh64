@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.5
+
+**Compatibility fix for DSH 0.3.0.** `@deepseek-ai/dsh-commands` no longer exports the
+`./brand` subpath, so loading this plugin on 0.3.0 failed with
+`ERR_PACKAGE_PATH_NOT_EXPORTED` and the whole plugin stayed unloaded.
+
+`CommandDefinitionId` is still exported from the package root
+(`packages/interaction/commands/src/index.ts` re-exports it from `brand.ts`), while older
+0.2.x releases only exposed `./brand`. The plugin now resolves either shape at load time:
+
+- `lib/index.js`: dynamic `import('@deepseek-ai/dsh-commands')`, falling back to an identity
+  function when the host does not export it (the branded value is a type-level concept; the
+  runtime export is literally `return id`)
+
+Checked the rest of the plugin's `@deepseek-ai/*` imports against the installed
+0.3.0-rc.1 exports: `dsh-tools` and `dsh-compaction-basic` are still fine.
+
 ## 1.0.4
 
 **Security fix.** Segment ids were joined into file paths without validation, so a segment
